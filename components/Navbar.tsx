@@ -1,0 +1,104 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Menu, Music, Pencil, X } from "lucide-react";
+import { SPOTIFY_STATE_EVENT, SPOTIFY_TOGGLE_EVENT } from "./SpotifyPlayer";
+
+const links = [
+  ["Museum Home", "/"],
+  ["Spatial Corridor", "/corridor"],
+  ["Timeline", "/timeline"],
+  ["Video Wishes", "/wishes"],
+  ["Birthday Letter", "/letter"],
+] as const;
+
+export default function Navbar() {
+  const [playing, setPlaying] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const update = (event: Event) => setPlaying((event as CustomEvent<boolean>).detail);
+    window.addEventListener(SPOTIFY_STATE_EVENT, update);
+    return () => window.removeEventListener(SPOTIFY_STATE_EVENT, update);
+  }, []);
+  return (
+    <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3">
+      <nav className="relative flex w-full max-w-[1100px] items-center justify-between rounded-2xl border border-white/10 bg-ink/70 px-4 py-2.5 backdrop-blur-md">
+        <div className="flex items-baseline gap-3">
+          <Link href="/" aria-label="Go to museum home" className="font-display text-lg text-gold hover:text-white">
+            Micheal Adekunle Oragbade-Olafisoye
+          </Link>
+          <span className="hidden text-[9px] tracking-widest text-white/40 sm:inline">
+            WALKTHROUGH SPATIAL GALLERY
+          </span>
+        </div>
+        <ul className="hidden gap-7 text-[11px] md:flex">
+          {links.map(([label, href]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className={
+                  pathname === href
+                    ? "text-gold"
+                    : "text-white/80 hover:text-white"
+                }
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          className="grid size-8 place-items-center rounded-full bg-white/10 text-white md:hidden"
+        >
+          {menuOpen ? <X size={15} /> : <Menu size={15} />}
+        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              setPlaying((p) => !p);
+              window.dispatchEvent(new Event(SPOTIFY_TOGGLE_EVENT));
+            }}
+            aria-pressed={playing}
+            className="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[11px] text-white hover:bg-white/15"
+          >
+            <Music size={12} className={playing ? "text-gold" : ""} />
+            {playing ? "Pause Score" : "Play Score"}
+          </button>
+          <Link
+            href="/letter"
+            aria-label="Write a note"
+            className="grid size-8 place-items-center rounded-full bg-white/10 text-gold hover:bg-white/15"
+          >
+            <Pencil size={12} />
+          </Link>
+        </div>
+        {menuOpen && (
+          <ul className="absolute inset-x-0 top-full mt-2 grid gap-1 rounded-2xl border border-white/10 bg-ink/95 p-2 text-sm shadow-xl backdrop-blur-md md:hidden">
+            {links.map(([label, href]) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className={`block rounded-xl px-4 py-3 ${
+                    pathname === href
+                      ? "bg-white/10 text-gold"
+                      : "text-white/80 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </nav>
+    </header>
+  );
+}

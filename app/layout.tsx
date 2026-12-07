@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { Bodoni_Moda, Poppins } from "next/font/google";
+import SmoothScroll from "@/components/SmoothScroll";
+import SpotifyPlayer from "@/components/SpotifyPlayer";
+import "./globals.css";
+
+const bodoni = Bodoni_Moda({ subsets: ["latin"], variable: "--font-bodoni" });
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  variable: "--font-poppins",
+});
+
+export const metadata: Metadata = {
+  title: "Micheal Adekunle Oragbade-Olafisoye · Spatial Memory Corridor",
+  description: "A walkthrough gallery of memories. Scroll to fly through.",
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en" className={`${bodoni.variable} ${poppins.variable}`}>
+      <body>
+        <SmoothScroll>{children}</SmoothScroll>
+        <SpotifyPlayer />
+      </body>
+    </html>
+  );
+}

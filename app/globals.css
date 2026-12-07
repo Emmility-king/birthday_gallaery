@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #11131c;
+  --color-panel: #1a1c25;
+  --color-gold: #f5b83d;
+  --color-mist: #c9ccd6;
+  --font-display: var(--font-bodoni), serif;
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+}
+
+html { background: var(--color-ink); color: var(--color-mist); }
+body { font-family: var(--font-sans); overflow-x: hidden; }
+
+@keyframes twinkle { 0%,100% { opacity: .15 } 50% { opacity: .9 } }
+.star { animation: twinkle var(--d, 4s) ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) { .star { animation: none; } }
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
