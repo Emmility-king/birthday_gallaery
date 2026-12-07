@@ -146,7 +146,7 @@ export default function VideoWishes() {
   });
 
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 640px)");
+    const query = window.matchMedia("(max-width: 1023px)");
     const update = () => setMobile(query.matches);
     update();
     query.addEventListener("change", update);
@@ -273,12 +273,13 @@ export default function VideoWishes() {
     <main>
       <section
         ref={section}
-        style={{ height: wishes.length ? `${count * 100 + 100}vh` : "100vh" }}
+        style={{ height: wishes.length ? `${count * 100 + 100}dvh` : "100dvh" }}
         className="relative"
       >
         <div
-          className="sticky top-0 h-screen overflow-hidden"
+          className="sticky top-0 h-dvh overflow-hidden"
           onPointerMove={(event) => {
+            if (mobile) return;
             tiltX.set((event.clientX / window.innerWidth) * 2 - 1);
             tiltY.set((event.clientY / window.innerHeight) * 2 - 1);
           }}
@@ -292,8 +293,8 @@ export default function VideoWishes() {
             style={{ opacity: titleOpacity, y: titleY }}
             className="absolute inset-x-0 top-24 z-20 flex flex-col items-center px-6 text-center"
           >
-            <p className="text-[9px] tracking-[0.4em] text-gold/90">A GALLERY OF GOOD WISHES</p>
-            <h1 className="mt-2 font-display text-3xl text-white [text-shadow:0_4px_30px_rgba(245,184,61,.25)] sm:text-5xl">
+            <p className="text-[8px] tracking-[0.15em] text-gold/90 sm:text-[9px] sm:tracking-[0.4em]">A GALLERY OF GOOD WISHES</p>
+            <h1 className="mt-2 font-display text-2xl leading-tight text-white [text-shadow:0_4px_30px_rgba(245,184,61,.25)] sm:text-5xl">
               Birthday Video Wishes
             </h1>
             <p className="mt-2 text-xs text-white/50">
@@ -350,8 +351,8 @@ export default function VideoWishes() {
 
           {wishes.length > 1 && (
             <div className="absolute inset-x-0 bottom-8 z-20 flex flex-col items-center gap-3">
-              <div className="flex max-w-[calc(100vw-2rem)] items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 text-[9px] backdrop-blur">
-                <span className="px-2 tracking-widest text-white/50">WISHES</span>
+              <div className="scrollbar-none flex max-w-[calc(100vw-2rem)] items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 text-[9px] backdrop-blur">
+                <span className="shrink-0 px-2 tracking-widest text-white/50">WISHES</span>
                 {wishes.map((wish, index) => (
                   <button
                     key={wish.id}
@@ -359,7 +360,7 @@ export default function VideoWishes() {
                     onClick={() => jump(index)}
                     aria-label={`Go to video wish ${index + 1}`}
                     aria-current={active === index}
-                    className={`grid h-6 min-w-6 place-items-center rounded-full px-2 transition-colors ${
+                    className={`grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-2 transition-colors ${
                       active === index ? "bg-gold font-medium text-ink" : "text-white/60 hover:text-white"
                     }`}
                   >
@@ -398,8 +399,12 @@ function WishFrame({
     { width: 380, height: 290, x: 0, y: 0 },
     { width: 320, height: 330, x: -190, y: 20 },
   ][index % 4];
-  const frameWidth = mobile ? Math.min(layout.width, window.innerWidth - 48) : layout.width;
-  const frameHeight = mobile ? Math.min(layout.height, window.innerHeight - 250) : layout.height;
+  const frameWidth = mobile
+    ? Math.min(layout.width, Math.max(200, document.documentElement.clientWidth - 40))
+    : layout.width;
+  const frameHeight = mobile
+    ? Math.min(layout.height, Math.max(180, window.innerHeight * 0.42))
+    : layout.height;
   const z = useTransform(progress, (value) => -index * GAP + value * Math.max(count - 1, 0) * GAP);
   const opacity = useTransform(z, [-GAP * 3.2, -GAP * 1.8, 150, 480], [0, 1, 1, 0]);
   const filter = useTransform(z, [-GAP * 2.5, 0], ["blur(5px)", "blur(0px)"]);
@@ -417,7 +422,7 @@ function WishFrame({
         top: "52%",
         width: frameWidth,
         height: frameHeight,
-        x: (mobile ? Math.sign(layout.x) * 18 : layout.x) - frameWidth / 2,
+        x: (mobile ? 0 : layout.x) - frameWidth / 2,
         y: layout.y - frameHeight / 2,
         z,
         opacity,

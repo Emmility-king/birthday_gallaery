@@ -17,3 +17,6 @@ body { font-family: var(--font-sans); overflow-x: hidden; }
 
 @media (prefers-reduced-motion: reduce) { .star { animation: none; } }
 :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }

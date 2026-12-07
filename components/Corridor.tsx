@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -19,8 +19,17 @@ const N = frames.length;
 export default function Corridor() {
   const section = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const [mobile, setMobile] = useState(false);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<FrameData | null>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: section,
@@ -58,12 +67,13 @@ export default function Corridor() {
     <section
       id="corridor"
       ref={section}
-      style={{ height: `${N * 100 + 100}vh` }}
+      style={{ height: `${N * 100 + 100}dvh` }}
       className="relative"
     >
       <div
-        className="sticky top-0 h-screen overflow-hidden"
+        className="sticky top-0 h-dvh overflow-hidden"
         onPointerMove={(e) => {
+          if (mobile) return;
           tiltX.set((e.clientX / window.innerWidth) * 2 - 1);
           tiltY.set((e.clientY / window.innerHeight) * 2 - 1);
         }}
@@ -75,13 +85,13 @@ export default function Corridor() {
 
         <motion.div
           style={{ opacity: titleOpacity, y: titleY }}
-          className="absolute inset-x-0 top-24 z-20 text-center"
+          className="absolute inset-x-0 top-20 z-20 px-4 text-center sm:top-24"
         >
-          <p className="text-[9px] tracking-[0.4em] text-gold/90">
-            HAPPY BIRTHDAY Micheal Adekunle Oragbade-Olafisoye
-          </p>
-          <h1 className="mt-2 font-display text-3xl text-white [text-shadow:0_4px_30px_rgba(245,184,61,.25)] sm:text-5xl">
+          <p className="text-[8px] tracking-[0.15em] text-gold/90 sm:text-[9px] sm:tracking-[0.4em]">
             Spatial Memory Corridor
+          </p>
+          <h1 className="mt-2 font-display text-xl leading-tight text-white [text-shadow:0_4px_30px_rgba(245,184,61,.25)] sm:text-2xl lg:text-3xl xl:text-5xl">
+            HAPPY 60TH BIRTHDAY Micheal Adekunle Oragbade-Olafisoye
           </h1>
           <div className="mx-auto mt-4 h-px w-20 bg-gradient-to-r from-transparent via-gold/70 to-transparent" />
         </motion.div>
@@ -105,6 +115,7 @@ export default function Corridor() {
                 i={i}
                 f={f}
                 p={p}
+                mobile={mobile}
                 onOpen={() => setOpen(f)}
               />
             ))}
@@ -112,16 +123,18 @@ export default function Corridor() {
         </div>
 
         {/* Depth indicator */}
-        <div className="absolute inset-x-0 bottom-10 z-20 flex flex-col items-center gap-3">
-          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 text-[9px] backdrop-blur">
-            <span className="px-2 tracking-widest text-white/50">DEPTH</span>
+        <div className="absolute inset-x-0 bottom-4 z-20 flex flex-col items-center gap-3 sm:bottom-10">
+          <div className="scrollbar-none flex max-w-[calc(100vw-2rem)] items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-white/5 p-1 text-[9px] backdrop-blur">
+            <span className="shrink-0 px-2 tracking-widest text-white/50">
+              DEPTH
+            </span>
             {frames.map((_, i) => (
               <button
                 key={i}
                 onClick={() => jump(i)}
                 aria-label={`Go to frame ${i + 1}`}
                 aria-current={active === i}
-                className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 transition-colors ${
+                className={`grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 transition-colors ${
                   active === i
                     ? "bg-gold font-medium text-ink"
                     : "text-white/60 hover:text-white"
@@ -131,7 +144,7 @@ export default function Corridor() {
               </button>
             ))}
           </div>
-          <p className="text-[8px] tracking-[0.2em] text-white/50">
+          <p className="text-[7px] tracking-widest text-white/50 sm:text-[8px] sm:tracking-[0.2em]">
             SCROLL DOWN TO FLY THROUGH MEMORIES · CLICK ANY FRAME
           </p>
         </div>
@@ -148,11 +161,13 @@ function Frame({
   i,
   f,
   p,
+  mobile,
   onOpen,
 }: {
   i: number;
   f: FrameData;
   p: MotionValue<number>;
+  mobile: boolean;
   onOpen: () => void;
 }) {
   // Camera flies forward; z is this frame's distance from the camera
@@ -164,8 +179,20 @@ function Frame({
   );
   const filter = useTransform(z, [-GAP * 2.5, 0], ["blur(5px)", "blur(0px)"]);
   const pointerEvents = useTransform(z, (v) =>
-    v > 400 || v < -GAP * 2.5 ? "none" : "auto",
+    mobile
+      ? Math.abs(v) > GAP / 2
+        ? "none"
+        : "auto"
+      : v > 400 || v < -GAP * 2.5
+        ? "none"
+        : "auto",
   );
+  const width = mobile
+    ? Math.min(f.w, Math.max(220, document.documentElement.clientWidth - 40))
+    : f.w;
+  const height = mobile
+    ? Math.min(f.h, Math.max(180, window.innerHeight * 0.42))
+    : f.h;
 
   return (
     <motion.button
@@ -174,17 +201,17 @@ function Frame({
       style={{
         position: "absolute",
         left: "50%",
-        top: "52%",
-        width: f.w,
-        height: f.h,
-        x: f.x - f.w / 2,
-        y: f.y - f.h / 2,
+        top: mobile ? (window.innerHeight < 640 ? "58%" : "56%") : "52%",
+        width,
+        height,
+        x: (mobile ? 0 : f.x) - width / 2,
+        y: (mobile ? 0 : f.y) - height / 2,
         z,
         opacity,
         filter,
         pointerEvents,
-        rotateY: f.x < -80 ? 6 : f.x > 80 ? -6 : 0,
-        rotateX: f.y < -20 ? -2 : f.y > 40 ? 2 : 0,
+        rotateY: mobile ? 0 : f.x < -80 ? 6 : f.x > 80 ? -6 : 0,
+        rotateX: mobile ? 0 : f.y < -20 ? -2 : f.y > 40 ? 2 : 0,
         transformStyle: "preserve-3d",
         background: `linear-gradient(145deg, rgba(246,220,157,.85), ${f.from} 24%, ${f.to} 78%, rgba(116,84,38,.85))`,
       }}
@@ -214,7 +241,7 @@ function Frame({
 function Lightbox({ f, onClose }: { f: FrameData; onClose: () => void }) {
   return (
     <motion.div
-      className="fixed inset-0 z-[60] grid place-items-center bg-ink/80 p-6 backdrop-blur-md"
+      className="fixed inset-0 z-[60] grid place-items-center bg-ink/80 p-4 backdrop-blur-md sm:p-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -233,7 +260,7 @@ function Lightbox({ f, onClose }: { f: FrameData; onClose: () => void }) {
           background: `linear-gradient(145deg, ${f.from}, ${f.to})`,
           transformPerspective: 1000,
         }}
-        className="relative flex aspect-[4/3] w-full max-w-xl flex-col justify-end rounded-2xl border border-white/10 p-8"
+        className="relative flex aspect-[4/3] max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col justify-end overflow-y-auto rounded-2xl border border-white/10 p-6 sm:p-8"
       >
         <img
           src={f.picture}
@@ -250,7 +277,9 @@ function Lightbox({ f, onClose }: { f: FrameData; onClose: () => void }) {
         </button>
         <div className="relative z-10">
           <p className="text-xs text-gold">{f.date}</p>
-          <h2 className="font-display text-3xl text-white">{f.title}</h2>
+          <h2 className="font-display text-2xl text-white sm:text-3xl">
+            {f.title}
+          </h2>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/70">
             {f.note}
           </p>

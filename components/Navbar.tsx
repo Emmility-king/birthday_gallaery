@@ -25,16 +25,16 @@ export default function Navbar() {
   }, []);
   return (
     <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3">
-      <nav className="relative flex w-full max-w-[1100px] items-center justify-between rounded-2xl border border-white/10 bg-ink/70 px-4 py-2.5 backdrop-blur-md">
-        <div className="flex items-baseline gap-3">
-          <Link href="/" aria-label="Go to museum home" className="font-display text-lg text-gold hover:text-white">
+      <nav className="relative flex w-full max-w-[1100px] items-center justify-between gap-2 rounded-2xl border border-white/10 bg-ink/70 px-3 py-2.5 backdrop-blur-md sm:px-4">
+        <div className="flex min-w-0 flex-1 items-baseline gap-3">
+          <Link href="/" aria-label="Go to museum home" className="min-w-0 truncate whitespace-nowrap font-display text-sm text-gold hover:text-white sm:text-lg">
             Micheal Adekunle Oragbade-Olafisoye
           </Link>
-          <span className="hidden text-[9px] tracking-widest text-white/40 sm:inline">
+          <span className="hidden text-[9px] tracking-widest text-white/40 xl:inline">
             WALKTHROUGH SPATIAL GALLERY
           </span>
         </div>
-        <ul className="hidden gap-7 text-[11px] md:flex">
+        <ul className="hidden gap-7 text-[11px] xl:flex">
           {links.map(([label, href]) => (
             <li key={href}>
               <Link
@@ -55,26 +55,27 @@ export default function Navbar() {
           onClick={() => setMenuOpen((open) => !open)}
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={menuOpen}
-          className="grid size-8 place-items-center rounded-full bg-white/10 text-white md:hidden"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-white xl:hidden"
         >
           {menuOpen ? <X size={15} /> : <Menu size={15} />}
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             onClick={() => {
               setPlaying((p) => !p);
               window.dispatchEvent(new Event(SPOTIFY_TOGGLE_EVENT));
             }}
+            aria-label={playing ? "Pause score" : "Play score"}
             aria-pressed={playing}
-            className="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[11px] text-white hover:bg-white/15"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-2 text-[11px] text-white hover:bg-white/15 sm:px-3.5 sm:py-1.5"
           >
             <Music size={12} className={playing ? "text-gold" : ""} />
-            {playing ? "Pause Score" : "Play Score"}
+            <span className="hidden sm:inline">{playing ? "Pause Score" : "Play Score"}</span>
           </button>
           <Link
             href="/letter"
             aria-label="Write a note"
-            className="grid size-8 place-items-center rounded-full bg-white/10 text-gold hover:bg-white/15"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-gold hover:bg-white/15"
           >
             <Pencil size={12} />
           </Link>
