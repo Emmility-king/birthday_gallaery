@@ -393,18 +393,24 @@ function WishFrame({
   onDelete: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
   const layout = [
     { width: 360, height: 300, x: -210, y: -10 },
     { width: 310, height: 330, x: 190, y: 30 },
     { width: 380, height: 290, x: 0, y: 0 },
     { width: 320, height: 330, x: -190, y: 20 },
   ][index % 4];
-  const frameWidth = mobile
-    ? Math.min(layout.width, Math.max(200, document.documentElement.clientWidth - 40))
+  const maxWidth = mobile
+    ? Math.max(200, document.documentElement.clientWidth - 40)
     : layout.width;
-  const frameHeight = mobile
-    ? Math.min(layout.height, Math.max(180, window.innerHeight * 0.42))
-    : layout.height;
+  const maxHeight = mobile
+    ? Math.max(180, window.innerHeight * 0.68)
+    : Math.min(layout.height, window.innerHeight * 0.68);
+  const scale = videoSize
+    ? Math.min(maxWidth / videoSize.width, maxHeight / videoSize.height)
+    : 1;
+  const frameWidth = videoSize ? videoSize.width * scale : Math.min(layout.width, maxWidth);
+  const frameHeight = videoSize ? videoSize.height * scale : Math.min(layout.height, maxHeight);
   const z = useTransform(progress, (value) => -index * GAP + value * Math.max(count - 1, 0) * GAP);
   const opacity = useTransform(z, [-GAP * 3.2, -GAP * 1.8, 150, 480], [0, 1, 1, 0]);
   const filter = useTransform(z, [-GAP * 2.5, 0], ["blur(5px)", "blur(0px)"]);
@@ -442,7 +448,11 @@ function WishFrame({
           controls
           playsInline
           preload="metadata"
-          className="size-full object-cover"
+          onLoadedMetadata={(event) => {
+            const { videoWidth, videoHeight } = event.currentTarget;
+            if (videoWidth && videoHeight) setVideoSize({ width: videoWidth, height: videoHeight });
+          }}
+          className="size-full object-contain"
         >
           Your browser does not support video playback.
         </video>
