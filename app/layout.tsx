@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bodoni_Moda, Poppins } from "next/font/google";
+import Navbar from "@/components/Navbar";
 import SmoothScroll from "@/components/SmoothScroll";
 import SpotifyPlayer from "@/components/SpotifyPlayer";
 import "./globals.css";
@@ -24,7 +25,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${bodoni.variable} ${poppins.variable}`}>
       <body>
-        <SmoothScroll>{children}</SmoothScroll>
+        <SmoothScroll>
+          <Navbar />
+          {children}
+        </SmoothScroll>
         <SpotifyPlayer />
       </body>
     </html>

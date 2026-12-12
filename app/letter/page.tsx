@@ -1,9 +1,7 @@
-import Navbar from "@/components/Navbar";
 
 export default function LetterPage() {
   return (
     <main className="min-h-screen px-6 pb-20 pt-28">
-      <Navbar />
       <section className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-panel/70 p-8 sm:p-12">
         <p className="text-[10px] tracking-[0.35em] text-gold">BIRTHDAY LETTER</p>
         <h1 className="mt-4 font-display text-4xl text-white sm:text-5xl">For Micheal</h1>

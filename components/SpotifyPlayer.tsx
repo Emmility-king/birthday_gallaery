@@ -5,6 +5,12 @@ import { useEffect, useState } from "react";
 export const SPOTIFY_TOGGLE_EVENT = "lumiere-toggle-score";
 export const SPOTIFY_STATE_EVENT = "lumiere-score-state";
 
+let spotifyPlayerIsPlaying = false;
+
+export function getSpotifyPlayerState() {
+  return spotifyPlayerIsPlaying;
+}
+
 export default function SpotifyPlayer() {
   const [playing, setPlaying] = useState(false);
 
@@ -15,6 +21,7 @@ export default function SpotifyPlayer() {
   }, []);
 
   useEffect(() => {
+    spotifyPlayerIsPlaying = playing;
     window.dispatchEvent(new CustomEvent(SPOTIFY_STATE_EVENT, { detail: playing }));
   }, [playing]);
 

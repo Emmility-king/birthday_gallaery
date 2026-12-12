@@ -3,7 +3,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Music, Pencil, X } from "lucide-react";
-import { SPOTIFY_STATE_EVENT, SPOTIFY_TOGGLE_EVENT } from "./SpotifyPlayer";
+import {
+  getSpotifyPlayerState,
+  SPOTIFY_STATE_EVENT,
+  SPOTIFY_TOGGLE_EVENT,
+} from "./SpotifyPlayer";
 
 const links = [
   ["Museum Home", "/"],
@@ -19,6 +23,7 @@ export default function Navbar() {
   const pathname = usePathname();
 
   useEffect(() => {
+    setPlaying(getSpotifyPlayerState());
     const update = (event: Event) => setPlaying((event as CustomEvent<boolean>).detail);
     window.addEventListener(SPOTIFY_STATE_EVENT, update);
     return () => window.removeEventListener(SPOTIFY_STATE_EVENT, update);

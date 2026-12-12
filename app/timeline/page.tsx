@@ -1,10 +1,8 @@
-import Navbar from "@/components/Navbar";
 import { frames } from "@/lib/frames";
 
 export default function TimelinePage() {
   return (
     <main className="min-h-screen px-6 pb-20 pt-28">
-      <Navbar />
       <section className="mx-auto max-w-5xl">
         <p className="text-[10px] tracking-[0.35em] text-gold">THE COLLECTION</p>
         <h1 className="mt-3 font-display text-5xl text-white">Timeline</h1>
