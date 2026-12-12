@@ -222,7 +222,7 @@ function Frame({
       <img
         src={f.picture}
         alt=""
-        className="absolute inset-[5px] size-[calc(100%-10px)] rounded-[7px] object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+        className="absolute inset-[5px] size-[calc(100%-10px)] rounded-[7px] object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.06]"
       />
       <span className="absolute inset-[5px] rounded-[7px] bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
       <span className="pointer-events-none absolute inset-[3px] rounded-[9px] border border-white/20" />
@@ -265,7 +265,7 @@ function Lightbox({ f, onClose }: { f: FrameData; onClose: () => void }) {
         <img
           src={f.picture}
           alt={f.title}
-          className="absolute inset-0 size-full rounded-2xl object-cover"
+          className="absolute inset-0 size-full rounded-2xl object-cover object-top"
         />
         <span className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
         <button
