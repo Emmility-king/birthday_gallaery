@@ -489,37 +489,37 @@ function WishFrame({
       </div>
       <div className="size-full overflow-hidden rounded-xl border border-[#f5d894]/50 bg-gradient-to-br from-[#f6dc9d] via-[#28232a] to-[#745426] p-[5px] shadow-[0_38px_75px_-24px_rgba(0,0,0,.9),0_0_28px_rgba(245,184,61,.13),inset_0_1px_1px_rgba(255,255,255,.55)]">
         <div className="relative size-full overflow-hidden rounded-[7px] border border-white/20 bg-black">
-        <video
-          ref={video}
-          poster={wish.poster || undefined}
-          controls
-          playsInline
-          preload={isActive ? "metadata" : "none"}
-          onLoadedMetadata={(event) => {
-            const { videoWidth, videoHeight } = event.currentTarget;
-            if (videoWidth && videoHeight) {
-              setVideoSize({ width: videoWidth, height: videoHeight });
-              setPlaybackError(false);
-            }
-          }}
-          onError={() => setPlaybackError(true)}
-          className="size-full object-contain"
-        >
-          <source src={wish.url} type={wish.mimeType} />
-          Your browser does not support video playback.
-        </video>
-        {playbackError && (
-          <div role="alert" className="absolute inset-x-3 bottom-14 z-20 rounded-lg border border-white/15 bg-black/80 p-3 text-center text-xs text-white/90 backdrop-blur">
-            This video could not be played in your browser.
-            <a
-              href={wish.url}
-              download={wish.downloadName ?? wish.name}
-              className="ml-1 font-medium text-gold underline underline-offset-2"
-            >
-              Download it
-            </a>
-          </div>
-        )}
+          <video
+            ref={video}
+            poster={wish.poster || undefined}
+            controls
+            playsInline
+            preload={isActive ? "metadata" : "none"}
+            onLoadedMetadata={(event) => {
+              const { videoWidth, videoHeight } = event.currentTarget;
+              if (videoWidth && videoHeight) {
+                setVideoSize({ width: videoWidth, height: videoHeight });
+                setPlaybackError(false);
+              }
+            }}
+            onError={() => setPlaybackError(true)}
+            className="size-full object-contain"
+          >
+            <source src={wish.url} type={wish.mimeType} />
+            Your browser does not support video playback.
+          </video>
+          {playbackError && (
+            <div role="alert" className="absolute inset-x-3 bottom-14 z-20 rounded-lg border border-white/15 bg-black/80 p-3 text-center text-xs text-white/90 backdrop-blur">
+              This video could not be played in your browser.
+              <a
+                href={wish.url}
+                download={wish.downloadName ?? wish.name}
+                className="ml-1 font-medium text-gold underline underline-offset-2"
+              >
+                Download it
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </motion.article>
