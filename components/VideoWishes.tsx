@@ -20,7 +20,7 @@ type VideoWish = Omit<StoredWish, "blob"> & {
   mimeType?: string;
   downloadName?: string;
   subtitle?: string;
-  deletable: boolean;
+  source: "public" | "browser";
 };
 
 export type PublicVideo = {
@@ -43,7 +43,7 @@ function toPublicWish(video: PublicVideo): VideoWish {
     ...video,
     poster: "",
     subtitle: "From the wishes folder",
-    deletable: false,
+    source: "public",
   };
 }
 
@@ -92,6 +92,21 @@ function describeError(error: unknown) {
   return error instanceof Error ? error.message : "The video could not be processed.";
 }
 
+async function getDeleteError(response: Response) {
+  const text = await response.text();
+  try {
+    const body: unknown = JSON.parse(text);
+    if (isRecord(body) && typeof body.error === "string") return body.error;
+  } catch {
+    return `The server could not delete this video (HTTP ${response.status}).`;
+  }
+  return `The server could not delete this video (HTTP ${response.status}).`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -138,6 +153,7 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletingWishId, setDeletingWishId] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [mobile, setMobile] = useState(false);
   const urls = useRef(new Set<string>());
@@ -201,7 +217,7 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
             url: createUrl(blob),
             poster: "",
             mimeType: blob.type,
-            deletable: true,
+            source: "browser" as const,
           }));
         setWishes(
           [...publicVideos.map(toPublicWish), ...loaded].sort(
@@ -233,14 +249,35 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
   }, []);
 
   const handleDelete = async (wish: VideoWish) => {
+    let password: string | null = null;
+    if (wish.source === "public") {
+      if (!window.confirm(`Permanently remove "${wish.name}" from the website for everyone?`)) {
+        return;
+      }
+      password = window.prompt("Enter the admin password to delete this video.");
+      if (password === null) return;
+    }
+
     setError(null);
+    setDeletingWishId(wish.id);
     try {
-      await deleteWish(wish.id);
-      URL.revokeObjectURL(wish.url);
-      urls.current.delete(wish.url);
+      if (wish.source === "public") {
+        const response = await fetch("/api/wishes", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileName: wish.name, password }),
+        });
+        if (!response.ok) throw new Error(await getDeleteError(response));
+      } else {
+        await deleteWish(wish.id);
+        URL.revokeObjectURL(wish.url);
+        urls.current.delete(wish.url);
+      }
       setWishes((current) => current.filter((item) => item.id !== wish.id));
     } catch (reason) {
       setError(describeError(reason));
+    } finally {
+      setDeletingWishId(null);
     }
   };
 
@@ -313,6 +350,7 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
                     progress={progress}
                     mobile={mobile}
                     isActive={active === index}
+                    isDeleting={deletingWishId === wish.id}
                     onDelete={() => void handleDelete(wish)}
                   />
                 ))}
@@ -360,6 +398,7 @@ function WishFrame({
   progress,
   mobile,
   isActive,
+  isDeleting,
   onDelete,
 }: {
   wish: VideoWish;
@@ -368,6 +407,7 @@ function WishFrame({
   progress: MotionValue<number>;
   mobile: boolean;
   isActive: boolean;
+  isDeleting: boolean;
   onDelete: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -470,16 +510,16 @@ function WishFrame({
             </p>
           </div>
         </div>
-        {wish.deletable && (
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={`Delete ${wish.name}`}
-            className="absolute right-2 top-2 z-20 grid size-8 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 backdrop-blur hover:bg-red-400/30 hover:text-white"
-          >
-            <Trash2 size={14} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={isDeleting}
+          aria-label={`Delete ${wish.name}${wish.source === "public" ? " from website" : ""}`}
+          title={wish.source === "public" ? "Requires the admin password; removes this video for everyone." : "Delete this saved video."}
+          className="absolute right-2 top-2 z-20 grid size-8 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 backdrop-blur hover:bg-red-400/30 hover:text-white disabled:cursor-wait disabled:opacity-50"
+        >
+          <Trash2 size={14} />
+        </button>
       </div>
     </motion.article>
   );
