@@ -91,7 +91,7 @@ export default function Corridor() {
             Spatial Memory Corridor
           </p>
           <h1 className="mt-2 font-display text-xl leading-tight text-white [text-shadow:0_4px_30px_rgba(245,184,61,.25)] sm:text-2xl lg:text-3xl xl:text-5xl">
-            HAPPY 60TH BIRTHDAY Micheal Adekunle Oragbade-Olafisoye
+            HAPPY 60TH BIRTHDAY Micheal Favour Adekunle Oragbade-Olafisoye
           </h1>
           <div className="mx-auto mt-4 h-px w-20 bg-gradient-to-r from-transparent via-gold/70 to-transparent" />
         </motion.div>

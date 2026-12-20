@@ -13,7 +13,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Micheal Adekunle Oragbade-Olafisoye · Spatial Memory Corridor",
+  title: "Micheal Favour Adekunle Oragbade-Olafisoye · Spatial Memory Corridor",
   description: "A walkthrough gallery of memories. Scroll to fly through.",
 };
 
