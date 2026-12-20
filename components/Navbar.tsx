@@ -40,7 +40,7 @@ export default function Navbar() {
       <nav className="relative flex w-full max-w-[1100px] items-center justify-between gap-2 rounded-2xl border border-white/10 bg-ink/70 px-3 py-2.5 backdrop-blur-md sm:px-4">
         <div className="flex min-w-0 flex-1 items-baseline gap-3">
           <Link href="/" aria-label="Go to museum home" className="min-w-0 truncate whitespace-nowrap font-display text-sm text-gold hover:text-white sm:text-lg">
-            Micheal Adekunle Oragbade-Olafisoye
+            Micheal Favour Adekunle Oragbade-Olafisoye
           </Link>
           <span className="hidden text-[9px] tracking-widest text-white/40 xl:inline">
             WALKTHROUGH SPATIAL GALLERY
