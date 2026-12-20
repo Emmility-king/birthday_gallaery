@@ -163,7 +163,7 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
     target: section,
     offset: ["start start", "end end"],
   });
-  const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
+  const progress = useSpring(scrollYProgress, { stiffness: 300, damping: 32, mass: 0.15 });
   const tiltX = useSpring(0, { stiffness: 80, damping: 20 });
   const tiltY = useSpring(0, { stiffness: 80, damping: 20 });
   const rotateY = useTransform(tiltX, [-1, 1], [-4, 4]);
@@ -295,7 +295,7 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
     <main>
       <section
         ref={section}
-        style={{ height: wishes.length ? `${count * 100 + 100}dvh` : "100dvh" }}
+        style={{ height: wishes.length ? `${count * 55 + 100}dvh` : "100dvh" }}
         className="relative"
       >
         <div

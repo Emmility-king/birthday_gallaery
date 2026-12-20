@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Music, Pencil, X } from "lucide-react";
+import BirthdayWishDialog from "./BirthdayWishDialog";
 import {
   getSpotifyPlayerState,
   SPOTIFY_STATE_EVENT,
@@ -20,6 +21,7 @@ const links = [
 export default function Navbar() {
   const [playing, setPlaying] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [wishDialogOpen, setWishDialogOpen] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -83,13 +85,15 @@ export default function Navbar() {
             <Music size={12} className={playing ? "text-gold" : ""} />
             <span className="hidden sm:inline">{playing ? "Pause Score" : "Play Score"}</span>
           </button>
-          <Link
-            href="/letter"
-            aria-label="Write a note"
+          <button
+            type="button"
+            onClick={() => setWishDialogOpen(true)}
+            aria-label="Write a birthday wish for Mike Favour Agbadi Olafisoye"
+            title="Write a birthday wish"
             className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-gold hover:bg-white/15"
           >
             <Pencil size={12} />
-          </Link>
+          </button>
         </div>
         {menuOpen && (
           <ul className="absolute inset-x-0 top-full mt-2 grid gap-1 rounded-2xl border border-white/10 bg-ink/95 p-2 text-sm shadow-xl backdrop-blur-md xl:hidden">
@@ -112,6 +116,7 @@ export default function Navbar() {
           </ul>
         )}
       </nav>
+      <BirthdayWishDialog open={wishDialogOpen} onClose={() => setWishDialogOpen(false)} />
     </header>
   );
 }
