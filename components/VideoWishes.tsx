@@ -430,8 +430,8 @@ function WishFrame({
     ? Math.max(160, viewport.width - 40)
     : layout.width;
   const maxHeight = mobile
-    ? Math.max(150, viewport.height * 0.68)
-    : Math.min(layout.height, viewport.height * 0.68);
+    ? Math.max(150, viewport.height * 0.54)
+    : Math.min(layout.height, viewport.height * 0.54);
   const scale = videoSize
     ? Math.min(maxWidth / videoSize.width, maxHeight / videoSize.height)
     : 1;
@@ -451,7 +451,7 @@ function WishFrame({
       style={{
         position: "absolute",
         left: "50%",
-        top: "52%",
+        top: mobile ? "62%" : "60%",
         width: frameWidth,
         height: frameHeight,
         x: (mobile ? 0 : layout.x) - frameWidth / 2,
@@ -464,9 +464,31 @@ function WishFrame({
         rotateX: layout.y < 0 ? -2 : 2,
         transformStyle: "preserve-3d",
       }}
-      className="overflow-hidden rounded-xl border border-[#f5d894]/50 bg-gradient-to-br from-[#f6dc9d] via-[#28232a] to-[#745426] p-[5px] shadow-[0_38px_75px_-24px_rgba(0,0,0,.9),0_0_28px_rgba(245,184,61,.13),inset_0_1px_1px_rgba(255,255,255,.55)]"
+      className="relative overflow-visible"
     >
-      <div className="relative size-full overflow-hidden rounded-[7px] border border-white/20 bg-black">
+      <div className="absolute inset-x-0 bottom-full z-30 mb-2 flex items-center justify-between gap-3 rounded-lg border border-white/15 bg-black/65 px-3 py-2 backdrop-blur">
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-sm text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)]">
+            <span title={wish.name}>{wish.name}</span>
+          </h2>
+          <p className="mt-0.5 text-[9px] tracking-wider text-[#f9d98e] drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]">
+            {wish.subtitle ?? new Date(wish.createdAt).toLocaleDateString()}
+            {wish.size ? ` · ${formatSize(wish.size)}` : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={isDeleting}
+          aria-label={`Delete ${wish.name}${wish.source === "public" ? " from website" : ""}`}
+          title={wish.source === "public" ? "Requires the admin password; removes this video for everyone." : "Delete this saved video."}
+          className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 hover:bg-red-400/30 hover:text-white disabled:cursor-wait disabled:opacity-50"
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+      <div className="size-full overflow-hidden rounded-xl border border-[#f5d894]/50 bg-gradient-to-br from-[#f6dc9d] via-[#28232a] to-[#745426] p-[5px] shadow-[0_38px_75px_-24px_rgba(0,0,0,.9),0_0_28px_rgba(245,184,61,.13),inset_0_1px_1px_rgba(255,255,255,.55)]">
+        <div className="relative size-full overflow-hidden rounded-[7px] border border-white/20 bg-black">
         <video
           ref={video}
           poster={wish.poster || undefined}
@@ -498,28 +520,7 @@ function WishFrame({
             </a>
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-4 top-3 z-10 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate font-display text-sm text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)]">
-              <span title={wish.name}>{wish.name}</span>
-            </h2>
-            <p className="mt-0.5 text-[9px] tracking-wider text-[#f9d98e] drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]">
-              {wish.subtitle ?? new Date(wish.createdAt).toLocaleDateString()}
-              {wish.size ? ` · ${formatSize(wish.size)}` : ""}
-            </p>
-          </div>
         </div>
-        <button
-          type="button"
-          onClick={onDelete}
-          disabled={isDeleting}
-          aria-label={`Delete ${wish.name}${wish.source === "public" ? " from website" : ""}`}
-          title={wish.source === "public" ? "Requires the admin password; removes this video for everyone." : "Delete this saved video."}
-          className="absolute right-2 top-2 z-20 grid size-8 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 backdrop-blur hover:bg-red-400/30 hover:text-white disabled:cursor-wait disabled:opacity-50"
-        >
-          <Trash2 size={14} />
-        </button>
       </div>
     </motion.article>
   );
