@@ -226,12 +226,17 @@ function Frame({
       />
       <span className="absolute inset-[5px] rounded-[7px] bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
       <span className="pointer-events-none absolute inset-[3px] rounded-[9px] border border-white/20" />
-      <span className="absolute inset-x-4 bottom-4 z-10 flex items-end justify-between">
-        <span className="font-display text-[15px] leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)]">
-          {f.title}
+      <span className="absolute inset-x-4 bottom-4 z-10">
+        <span className="flex items-end justify-between gap-2">
+          <span className="font-display text-[15px] leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)]">
+            {f.title}
+          </span>
+          <span className="shrink-0 text-[10px] tracking-wider text-[#f9d98e] drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]">
+            {f.date}
+          </span>
         </span>
-        <span className="text-[10px] tracking-wider text-[#f9d98e] drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]">
-          {f.date}
+        <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-white/75 drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]">
+          {f.note}
         </span>
       </span>
     </motion.button>
