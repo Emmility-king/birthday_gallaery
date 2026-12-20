@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, MotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { Trash2, Upload } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Particles from "./Particles";
 import { GAP } from "@/lib/frames";
 
@@ -15,13 +15,37 @@ type StoredWish = {
 
 type VideoWish = Omit<StoredWish, "blob"> & {
   url: string;
-  size: number;
+  size?: number;
   poster: string;
+  mimeType?: string;
+  downloadName?: string;
+  subtitle?: string;
+  deletable: boolean;
+};
+
+export type PublicVideo = {
+  id: string;
+  name: string;
+  createdAt: number;
+  size: number;
+  url: string;
+  mimeType: string;
+  downloadName?: string;
 };
 
 const DATABASE_NAME = "lumiere-birthday-wishes";
 const STORE_NAME = "videos";
+const REMOVED_WISH_NAME = "20251218 1343-28.3045667.mp4";
 let database: Promise<IDBDatabase> | undefined;
+
+function toPublicWish(video: PublicVideo): VideoWish {
+  return {
+    ...video,
+    poster: "",
+    subtitle: "From the wishes folder",
+    deletable: false,
+  };
+}
 
 function openDatabase() {
   if (!database) {
@@ -50,17 +74,6 @@ async function listStoredWishes(): Promise<StoredWish[]> {
     transaction.oncomplete = () => resolve(result.sort((a, b) => a.createdAt - b.createdAt));
     transaction.onerror = () => reject(transaction.error ?? new Error("Could not load saved videos."));
     transaction.onabort = () => reject(transaction.error ?? new Error("Loading saved videos was interrupted."));
-  });
-}
-
-async function saveWish(wish: StoredWish) {
-  const db = await openDatabase();
-  return new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, "readwrite");
-    transaction.objectStore(STORE_NAME).put(wish);
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("Could not save this video."));
-    transaction.onabort = () => reject(transaction.error ?? new Error("Saving this video was interrupted."));
   });
 }
 
@@ -118,11 +131,12 @@ function createVideoPoster(url: string): Promise<string> {
   });
 }
 
-export default function VideoWishes() {
+export default function VideoWishes({ publicVideos }: { publicVideos: PublicVideo[] }) {
   const section = useRef<HTMLElement>(null);
-  const [wishes, setWishes] = useState<VideoWish[]>([]);
+  const [wishes, setWishes] = useState<VideoWish[]>(() =>
+    publicVideos.map(toPublicWish).sort((a, b) => a.createdAt - b.createdAt),
+  );
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [mobile, setMobile] = useState(false);
@@ -162,25 +176,47 @@ export default function VideoWishes() {
   useEffect(() => {
     let cancelled = false;
     listStoredWishes()
-      .then((stored) => {
-        if (!cancelled) {
-          const loaded = stored.map(({ blob, ...wish }) => ({
+      .then(async (stored) => {
+        if (cancelled) return;
+
+        const removed = stored.filter(
+          (wish) => wish.name.trim().toLowerCase() === REMOVED_WISH_NAME.toLowerCase(),
+        );
+        for (const wish of removed) {
+          try {
+            await deleteWish(wish.id);
+          } catch (reason) {
+            if (!cancelled) {
+              setError(`Could not remove ${wish.name}: ${describeError(reason)}`);
+            }
+          }
+        }
+        if (cancelled) return;
+
+        const loaded = stored
+          .filter((wish) => wish.name.trim().toLowerCase() !== REMOVED_WISH_NAME.toLowerCase())
+          .map(({ blob, ...wish }) => ({
             ...wish,
             size: blob.size,
             url: createUrl(blob),
             poster: "",
+            mimeType: blob.type,
+            deletable: true,
           }));
-          setWishes(loaded);
-          loaded.forEach((wish) => {
-            void createVideoPoster(wish.url).then((poster) => {
-              if (!cancelled && poster) {
-                setWishes((current) =>
-                  current.map((item) => item.id === wish.id ? { ...item, poster } : item),
-                );
-              }
-            });
+        setWishes(
+          [...publicVideos.map(toPublicWish), ...loaded].sort(
+            (a, b) => a.createdAt - b.createdAt,
+          ),
+        );
+        loaded.forEach((wish) => {
+          void createVideoPoster(wish.url).then((poster) => {
+            if (!cancelled && poster) {
+              setWishes((current) =>
+                current.map((item) => item.id === wish.id ? { ...item, poster } : item),
+              );
+            }
           });
-        }
+        });
       })
       .catch((reason: unknown) => {
         if (!cancelled) setError(describeError(reason));
@@ -195,57 +231,6 @@ export default function VideoWishes() {
       urls.current.clear();
     };
   }, []);
-
-  const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.currentTarget.files ?? []);
-    event.currentTarget.value = "";
-    if (!files.length) return;
-
-    const invalid = files.filter((file) => !file.type.startsWith("video/") || file.size === 0);
-    if (invalid.length) {
-      setError("Choose valid, non-empty video files. Other selected files were skipped.");
-    } else {
-      setError(null);
-    }
-
-    const validFiles = files.filter((file) => file.type.startsWith("video/") && file.size > 0);
-    if (!validFiles.length) return;
-
-    setUploading(true);
-    const failures: string[] = [];
-    for (const file of validFiles) {
-      const stored: StoredWish = {
-        id: crypto.randomUUID(),
-        name: file.name,
-        blob: file,
-        createdAt: Date.now(),
-      };
-      try {
-        await saveWish(stored);
-        const url = createUrl(file);
-        const wish: VideoWish = {
-          id: stored.id,
-          name: stored.name,
-          createdAt: stored.createdAt,
-          size: file.size,
-          url,
-          poster: "",
-        };
-        setWishes((current) => [...current, wish].sort((a, b) => a.createdAt - b.createdAt));
-        void createVideoPoster(url).then((poster) => {
-          if (poster) {
-            setWishes((current) =>
-              current.map((item) => item.id === wish.id ? { ...item, poster } : item),
-            );
-          }
-        });
-      } catch (reason) {
-        failures.push(`${file.name}: ${describeError(reason)}`);
-      }
-    }
-    if (failures.length) setError(failures.join(" "));
-    setUploading(false);
-  };
 
   const handleDelete = async (wish: VideoWish) => {
     setError(null);
@@ -298,20 +283,10 @@ export default function VideoWishes() {
               Birthday Video Wishes
             </h1>
             <p className="mt-2 text-xs text-white/50">
-              {loading ? "Gathering your wishes…" : wishes.length ? "Scroll through each wish · Use the controls to play" : "Keep the voices and faces you love close"}
+              {loading
+                ? "Gathering your wishes…"
+                : `${wishes.length} ${wishes.length === 1 ? "video" : "videos"} · Scroll or choose a number to browse · Original proportions preserved`}
             </p>
-            <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-gold/40 bg-black/30 px-4 py-2 text-[10px] tracking-wider text-gold backdrop-blur transition-colors hover:bg-gold/10">
-              <Upload size={13} />
-              {uploading ? "Saving videos…" : "UPLOAD WISHES"}
-              <input
-                type="file"
-                accept="video/*"
-                multiple
-                disabled={uploading}
-                onChange={handleUpload}
-                className="sr-only"
-              />
-            </label>
             {error && (
               <p role="alert" className="mt-3 max-w-xl rounded-lg border border-red-400/20 bg-ink/80 px-3 py-2 text-xs text-red-200">
                 {error}
@@ -337,6 +312,7 @@ export default function VideoWishes() {
                     count={count}
                     progress={progress}
                     mobile={mobile}
+                    isActive={active === index}
                     onDelete={() => void handleDelete(wish)}
                   />
                 ))}
@@ -345,7 +321,7 @@ export default function VideoWishes() {
           ) : !loading && (
             <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center">
               <p className="font-display text-2xl text-white">The first wish is waiting</p>
-              <p className="mt-2 text-sm text-white/50">Upload a birthday video to start the collection.</p>
+              <p className="mt-2 text-sm text-white/50">There are no videos in the wishes folder yet.</p>
             </div>
           )}
 
@@ -383,6 +359,7 @@ function WishFrame({
   count,
   progress,
   mobile,
+  isActive,
   onDelete,
 }: {
   wish: VideoWish;
@@ -390,10 +367,19 @@ function WishFrame({
   count: number;
   progress: MotionValue<number>;
   mobile: boolean;
+  isActive: boolean;
   onDelete: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(null);
+  const [playbackError, setPlaybackError] = useState(false);
+  const [viewport, setViewport] = useState({ width: 1280, height: 800 });
+  useEffect(() => {
+    const updateViewport = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
   const layout = [
     { width: 360, height: 300, x: -210, y: -10 },
     { width: 310, height: 330, x: 190, y: 30 },
@@ -401,11 +387,11 @@ function WishFrame({
     { width: 320, height: 330, x: -190, y: 20 },
   ][index % 4];
   const maxWidth = mobile
-    ? Math.max(200, document.documentElement.clientWidth - 40)
+    ? Math.max(160, viewport.width - 40)
     : layout.width;
   const maxHeight = mobile
-    ? Math.max(180, window.innerHeight * 0.68)
-    : Math.min(layout.height, window.innerHeight * 0.68);
+    ? Math.max(150, viewport.height * 0.68)
+    : Math.min(layout.height, viewport.height * 0.68);
   const scale = videoSize
     ? Math.min(maxWidth / videoSize.width, maxHeight / videoSize.height)
     : 1;
@@ -443,38 +429,57 @@ function WishFrame({
       <div className="relative size-full overflow-hidden rounded-[7px] border border-white/20 bg-black">
         <video
           ref={video}
-          src={wish.url}
           poster={wish.poster || undefined}
           controls
           playsInline
-          preload="metadata"
+          preload={isActive ? "metadata" : "none"}
           onLoadedMetadata={(event) => {
             const { videoWidth, videoHeight } = event.currentTarget;
-            if (videoWidth && videoHeight) setVideoSize({ width: videoWidth, height: videoHeight });
+            if (videoWidth && videoHeight) {
+              setVideoSize({ width: videoWidth, height: videoHeight });
+              setPlaybackError(false);
+            }
           }}
+          onError={() => setPlaybackError(true)}
           className="size-full object-contain"
         >
+          <source src={wish.url} type={wish.mimeType} />
           Your browser does not support video playback.
         </video>
+        {playbackError && (
+          <div role="alert" className="absolute inset-x-3 bottom-14 z-20 rounded-lg border border-white/15 bg-black/80 p-3 text-center text-xs text-white/90 backdrop-blur">
+            This video could not be played in your browser.
+            <a
+              href={wish.url}
+              download={wish.downloadName ?? wish.name}
+              className="ml-1 font-medium text-gold underline underline-offset-2"
+            >
+              Download it
+            </a>
+          </div>
+        )}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent" />
         <div className="pointer-events-none absolute inset-x-4 top-3 z-10 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="truncate font-display text-sm text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)]">
-              {wish.name}
+              <span title={wish.name}>{wish.name}</span>
             </h2>
             <p className="mt-0.5 text-[9px] tracking-wider text-[#f9d98e] drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]">
-              {new Date(wish.createdAt).toLocaleDateString()} · {formatSize(wish.size)}
+              {wish.subtitle ?? new Date(wish.createdAt).toLocaleDateString()}
+              {wish.size ? ` · ${formatSize(wish.size)}` : ""}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onDelete}
-          aria-label={`Delete ${wish.name}`}
-          className="absolute right-2 top-2 z-20 grid size-8 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 backdrop-blur hover:bg-red-400/30 hover:text-white"
-        >
-          <Trash2 size={14} />
-        </button>
+        {wish.deletable && (
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete ${wish.name}`}
+            className="absolute right-2 top-2 z-20 grid size-8 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 backdrop-blur hover:bg-red-400/30 hover:text-white"
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
       </div>
     </motion.article>
   );

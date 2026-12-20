@@ -28,6 +28,11 @@ export default function Navbar() {
     window.addEventListener(SPOTIFY_STATE_EVENT, update);
     return () => window.removeEventListener(SPOTIFY_STATE_EVENT, update);
   }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   return (
     <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3">
       <nav className="relative flex w-full max-w-[1100px] items-center justify-between gap-2 rounded-2xl border border-white/10 bg-ink/70 px-3 py-2.5 backdrop-blur-md sm:px-4">
@@ -49,6 +54,7 @@ export default function Navbar() {
                     ? "text-gold"
                     : "text-white/80 hover:text-white"
                 }
+                aria-current={pathname === href ? "page" : undefined}
               >
                 {label}
               </Link>
@@ -86,7 +92,7 @@ export default function Navbar() {
           </Link>
         </div>
         {menuOpen && (
-          <ul className="absolute inset-x-0 top-full mt-2 grid gap-1 rounded-2xl border border-white/10 bg-ink/95 p-2 text-sm shadow-xl backdrop-blur-md md:hidden">
+          <ul className="absolute inset-x-0 top-full mt-2 grid gap-1 rounded-2xl border border-white/10 bg-ink/95 p-2 text-sm shadow-xl backdrop-blur-md xl:hidden">
             {links.map(([label, href]) => (
               <li key={href}>
                 <Link
@@ -97,6 +103,7 @@ export default function Navbar() {
                       ? "bg-white/10 text-gold"
                       : "text-white/80 hover:bg-white/5 hover:text-white"
                   }`}
+                  aria-current={pathname === href ? "page" : undefined}
                 >
                   {label}
                 </Link>
