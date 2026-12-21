@@ -1,0 +1,4 @@
+﻿Number of clicks: Not available (click tracking is not configured).
+Number of website visits: Not available (visit tracking is not configured).
+Clicks per day: Not available (no click data is being collected).
+Clicks per second: Not available (no click data is being collected).
