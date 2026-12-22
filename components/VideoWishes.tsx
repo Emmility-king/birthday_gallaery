@@ -400,15 +400,16 @@ export default function VideoWishes({
                 ? "Gathering your wishes…"
                 : `${wishes.length} ${wishes.length === 1 ? "video" : "videos"} · Scroll or choose a number to browse · Original proportions preserved`}
             </p>
-            {uploadConfig && (
-              <button
-                type="button"
-                onClick={() => setUploadOpen(true)}
-                className="pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-xs font-medium text-ink shadow-[0_10px_30px_rgba(245,184,61,.28)] transition hover:bg-white"
-              >
-                <Upload size={14} /> Upload video wish
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (uploadConfig) setUploadOpen(true);
+                else setError("Video uploads are unavailable because the Supabase connection is not configured.");
+              }}
+              className="pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-xs font-medium text-ink shadow-[0_10px_30px_rgba(245,184,61,.28)] transition hover:bg-white"
+            >
+              <Upload size={14} /> Upload video wish
+            </button>
             {error && (
               <p role="alert" className="mt-3 max-w-xl rounded-lg border border-red-400/20 bg-ink/80 px-3 py-2 text-xs text-red-200">
                 {error}
