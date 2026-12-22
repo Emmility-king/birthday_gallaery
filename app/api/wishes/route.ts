@@ -1,7 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { readdir, unlink } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { revalidatePath } from "next/cache";
+import { verifyAdminPassword } from "@/lib/supabase-admin";
 import { deleteSupabaseVideoWish } from "@/lib/supabase-wishes";
 
 export const runtime = "nodejs";
@@ -24,14 +24,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function DELETE(request: Request) {
-  const expectedPassword = process.env.VIDEO_DELETE_PASSWORD;
-  if (!expectedPassword) {
-    return Response.json(
-      { error: "Video deletion is not configured on the server." },
-      { status: 503 },
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -39,21 +31,13 @@ export async function DELETE(request: Request) {
     return Response.json({ error: "A valid JSON request is required." }, { status: 400 });
   }
 
-  if (
-    !isRecord(body) ||
-    typeof body.password !== "string" ||
-    body.password.length > 4096
-  ) {
+  if (!isRecord(body)) {
     return Response.json({ error: "A video identifier and admin password are required." }, { status: 400 });
   }
 
-  const submittedPassword = Buffer.from(body.password);
-  const configuredPassword = Buffer.from(expectedPassword);
-  if (
-    submittedPassword.length !== configuredPassword.length ||
-    !timingSafeEqual(submittedPassword, configuredPassword)
-  ) {
-    return Response.json({ error: "The admin password is incorrect." }, { status: 401 });
+  const auth = verifyAdminPassword(body.password);
+  if (!auth.ok) {
+    return Response.json({ error: auth.error }, { status: auth.status });
   }
 
   if (body.source === "supabase") {
