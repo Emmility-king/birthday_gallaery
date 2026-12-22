@@ -249,17 +249,18 @@ export async function fetchSupabaseVideoWishes(): Promise<
 }
 
 async function deleteStorageObject(
-  config: SupabaseAdminConfig,
+  url: string,
+  apiKey: string,
   bucket: string,
   storagePath: string,
 ): Promise<boolean> {
   if (!isSafeStoragePath(storagePath)) return false;
 
   const response = await fetch(
-    `${config.url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeStoragePath(storagePath)}`,
+    `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeStoragePath(storagePath)}`,
     {
       method: "DELETE",
-      headers: buildAuthHeaders(config.serviceRoleKey),
+      headers: buildAuthHeaders(apiKey),
     },
   );
 
@@ -326,12 +327,12 @@ export async function deleteSupabaseVideoWish(
   const bucket = deleted.storage_bucket?.trim() || config.defaultBucket;
   const failedObjects: string[] = [];
 
-  if (!(await deleteStorageObject({ ...config, serviceRoleKey: config.anonKey }, bucket, deleted.storage_path))) {
+  if (!(await deleteStorageObject(config.url, config.anonKey, bucket, deleted.storage_path))) {
     failedObjects.push(deleted.storage_path);
   }
   if (
     deleted.poster_path &&
-    !(await deleteStorageObject({ ...config, serviceRoleKey: config.anonKey }, bucket, deleted.poster_path))
+    !(await deleteStorageObject(config.url, config.anonKey, bucket, deleted.poster_path))
   ) {
     failedObjects.push(deleted.poster_path);
   }

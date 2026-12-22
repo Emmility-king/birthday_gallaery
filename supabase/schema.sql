@@ -7,8 +7,8 @@
 -- What this sets up:
 --   1. public.video_wishes table for video metadata & playback ordering
 --   2. updated_at trigger + partial index for the published gallery query
---   3. Row Level Security (RLS): public read for published wishes only;
---      writes/deletes restricted to server-side service_role (or Dashboard)
+--   3. Row Level Security (RLS): public read, insert, and delete for published
+--      wishes, scoped to the video-wishes bucket and wishes/ storage prefix
 --   4. Public Storage bucket `video-wishes` (50 MiB/file limit, video + poster
 --      MIME types) with HTTP Range streaming support for HTML5 <video>
 --
@@ -182,7 +182,7 @@ create policy "Public can upload published video wishes"
 -- NOTE: Direct public playback URLs (/storage/v1/object/public/video-wishes/...)
 -- work without adding a broad SELECT policy on storage.objects. Omitting a
 -- public SELECT policy prevents anonymous users from listing all bucket keys.
--- Uploads/deletes remain restricted to Dashboard or SUPABASE_SERVICE_ROLE_KEY.
+-- Public uploads and deletes are limited by the policies below.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'video-wishes',
