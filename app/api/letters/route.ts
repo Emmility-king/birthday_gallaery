@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { deleteSupabaseLetter, verifyAdminPassword } from "@/lib/supabase-admin";
+import { deleteSupabaseLetter } from "@/lib/supabase-admin";
 
 export const runtime = "nodejs";
 
@@ -16,12 +16,7 @@ export async function DELETE(request: Request) {
   }
 
   if (!isRecord(body)) {
-    return Response.json({ error: "A birthday wish ID and admin password are required." }, { status: 400 });
-  }
-
-  const auth = verifyAdminPassword(body.password);
-  if (!auth.ok) {
-    return Response.json({ error: auth.error }, { status: auth.status });
+    return Response.json({ error: "A birthday wish ID is required." }, { status: 400 });
   }
 
   if (typeof body.id !== "string") {

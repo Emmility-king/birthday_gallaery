@@ -33,8 +33,6 @@ export default function LettersWall({
     if (!window.confirm(`Permanently remove the wish from "${wish.senderName}"?`)) {
       return;
     }
-    const password = window.prompt("Enter the admin password to delete this birthday wish.");
-    if (password === null) return;
 
     setError(null);
     setDeletingId(wish.id);
@@ -42,7 +40,7 @@ export default function LettersWall({
       const response = await fetch("/api/letters", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: wish.id, password }),
+        body: JSON.stringify({ id: wish.id }),
       });
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) {
@@ -122,7 +120,7 @@ export default function LettersWall({
                     onClick={() => void handleDelete(wish)}
                     disabled={deletingId === wish.id}
                     aria-label={`Delete wish from ${wish.senderName}`}
-                    title="Requires the admin password; deletes this wish from the site and database."
+                    title="Deletes this wish from the site and database."
                     className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 bg-black/30 text-white/60 hover:bg-red-500/50 hover:text-white disabled:cursor-wait disabled:opacity-50"
                   >
                     <Trash2 size={13} />

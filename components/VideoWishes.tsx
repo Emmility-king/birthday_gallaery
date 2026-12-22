@@ -279,13 +279,10 @@ export default function VideoWishes({
 
   const handleDelete = async (wish: VideoWish) => {
     const isRemote = wish.source === "public" || wish.source === "supabase";
-    let password: string | null = null;
     if (isRemote) {
       if (!window.confirm(`Permanently remove "${wish.name}" from the website for everyone?`)) {
         return;
       }
-      password = window.prompt("Enter the admin password to delete this video.");
-      if (password === null) return;
     }
 
     setError(null);
@@ -294,8 +291,8 @@ export default function VideoWishes({
       if (isRemote) {
         const payload =
           wish.source === "supabase"
-            ? { source: "supabase", id: wish.id, password }
-            : { fileName: wish.name, password };
+            ? { source: "supabase", id: wish.id }
+            : { fileName: wish.name };
         const response = await fetch("/api/wishes", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
@@ -600,7 +597,7 @@ function WishFrame({
           onClick={onDelete}
           disabled={isDeleting}
           aria-label={`Delete ${wish.name}${wish.source === "browser" ? "" : " from website"}`}
-          title={wish.source === "browser" ? "Delete this saved video." : "Requires the admin password; removes this video for everyone."}
+          title={wish.source === "browser" ? "Delete this saved video." : "Remove this video for everyone."}
           className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 hover:bg-red-400/30 hover:text-white disabled:cursor-wait disabled:opacity-50"
         >
           <Trash2 size={14} />

@@ -35,8 +35,6 @@ export default function Timeline({
     if (!window.confirm(`Permanently remove "${frame.title}" from the website and database?`)) {
       return;
     }
-    const password = window.prompt("Enter the admin password to delete this picture.");
-    if (password === null) return;
 
     setError(null);
     setDeletingId(frame.id);
@@ -44,7 +42,7 @@ export default function Timeline({
       const response = await fetch("/api/photos", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: frame.id, password }),
+        body: JSON.stringify({ id: frame.id }),
       });
       const data = (await response.json().catch(() => null)) as {
         error?: string;
@@ -221,7 +219,7 @@ function TimelineEntry({
               onClick={onDelete}
               disabled={isDeleting}
               aria-label={`Delete ${frame.title} from website and database`}
-              title="Requires the admin password; deletes this picture from the site and database."
+              title="Deletes this picture from the site and database."
               className="absolute right-4 top-4 grid size-8 place-items-center rounded-full border border-white/20 bg-black/45 text-white/75 backdrop-blur hover:bg-red-500/70 hover:text-white disabled:cursor-wait disabled:opacity-50"
             >
               <Trash2 size={13} />

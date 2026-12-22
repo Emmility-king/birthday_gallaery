@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { deleteSupabasePhoto, verifyAdminPassword } from "@/lib/supabase-admin";
+import { deleteSupabasePhoto } from "@/lib/supabase-admin";
 
 export const runtime = "nodejs";
 
@@ -16,12 +16,7 @@ export async function DELETE(request: Request) {
   }
 
   if (!isRecord(body)) {
-    return Response.json({ error: "A photo ID and admin password are required." }, { status: 400 });
-  }
-
-  const auth = verifyAdminPassword(body.password);
-  if (!auth.ok) {
-    return Response.json({ error: auth.error }, { status: auth.status });
+    return Response.json({ error: "A photo ID is required." }, { status: 400 });
   }
 
   if (typeof body.id !== "string") {

@@ -1,7 +1,6 @@
 import { readdir, unlink } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { revalidatePath } from "next/cache";
-import { verifyAdminPassword } from "@/lib/supabase-admin";
 import { deleteSupabaseVideoWish } from "@/lib/supabase-wishes";
 
 export const runtime = "nodejs";
@@ -32,12 +31,7 @@ export async function DELETE(request: Request) {
   }
 
   if (!isRecord(body)) {
-    return Response.json({ error: "A video identifier and admin password are required." }, { status: 400 });
-  }
-
-  const auth = verifyAdminPassword(body.password);
-  if (!auth.ok) {
-    return Response.json({ error: auth.error }, { status: auth.status });
+    return Response.json({ error: "A video identifier is required." }, { status: 400 });
   }
 
   if (body.source === "supabase") {
@@ -55,7 +49,7 @@ export async function DELETE(request: Request) {
   }
 
   if (typeof body.fileName !== "string") {
-    return Response.json({ error: "A video filename and admin password are required." }, { status: 400 });
+    return Response.json({ error: "A video filename is required." }, { status: 400 });
   }
 
   const fileName = body.fileName;

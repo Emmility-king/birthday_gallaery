@@ -9,4 +9,4 @@ To use real photos, replace the gradient `background` in `components/Corridor.ts
 
 ### Admin video deletion
 
-Set `VIDEO_DELETE_PASSWORD` in the server environment to enable deleting videos from `public/wishes`. Keep it server-only; do not use a `NEXT_PUBLIC_` prefix or commit the password. Deletion requires a Node.js host with a writable, persistent `public/wishes` directory. Serverless or read-only deployments need persistent media storage instead.
+Deleting videos, gallery photos, and written wishes is available from their gallery controls. Video deletion from `public/wishes` requires a Node.js host with a writable, persistent `public/wishes` directory. Serverless or read-only deployments need persistent media storage instead.

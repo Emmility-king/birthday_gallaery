@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import {
   buildAuthHeaders,
   getSupabaseAdminConfig,
@@ -6,42 +5,6 @@ import {
   isValidUuid,
   encodeStoragePath,
 } from "./supabase-wishes";
-
-export function verifyAdminPassword(
-  submitted: unknown,
-): { ok: true } | { ok: false; status: number; error: string } {
-  const expectedPassword = process.env.VIDEO_DELETE_PASSWORD;
-  if (!expectedPassword) {
-    return {
-      ok: false,
-      status: 503,
-      error: "Admin deletion is not configured on the server (missing VIDEO_DELETE_PASSWORD).",
-    };
-  }
-
-  if (typeof submitted !== "string" || submitted.length > 4096) {
-    return {
-      ok: false,
-      status: 400,
-      error: "An admin password is required.",
-    };
-  }
-
-  const submittedBuffer = Buffer.from(submitted);
-  const configuredBuffer = Buffer.from(expectedPassword);
-  if (
-    submittedBuffer.length !== configuredBuffer.length ||
-    !timingSafeEqual(submittedBuffer, configuredBuffer)
-  ) {
-    return {
-      ok: false,
-      status: 401,
-      error: "The admin password is incorrect.",
-    };
-  }
-
-  return { ok: true };
-}
 
 async function deleteStorageObject(
   url: string,
