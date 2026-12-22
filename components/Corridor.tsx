@@ -10,7 +10,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import Particles from "./Particles";
 import {
   buildFrameFromPhoto,
@@ -34,7 +34,58 @@ export default function Corridor({
   const [mobile, setMobile] = useState(false);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<FrameData | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const N = Math.max(frames.length, 1);
+
+  const handleDeletePhoto = async (frame: FrameData) => {
+    if (!frame.id) return;
+    if (!window.confirm(`Permanently remove "${frame.title}" from the website and database?`)) {
+      return;
+    }
+    const password = window.prompt("Enter the admin password to delete this picture.");
+    if (password === null) return;
+
+    setError(null);
+    setDeletingId(frame.id);
+    try {
+      const response = await fetch("/api/photos", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: frame.id, password }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        warning?: string;
+      } | null;
+      if (!response.ok) {
+        throw new Error(data?.error ?? `Could not delete this picture (HTTP ${response.status}).`);
+      }
+      setFrames((current) =>
+        current
+          .filter((item) => item.id !== frame.id)
+          .map((item, idx) =>
+            buildFrameFromPhoto(
+              {
+                id: item.id,
+                title: item.title,
+                category: item.date,
+                note: item.note,
+                picture: item.picture,
+                isPortrait: item.h > item.w,
+              },
+              idx,
+            ),
+          ),
+      );
+      setOpen(null);
+      if (data?.warning) setError(data.warning);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not delete this picture.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   useEffect(() => {
     const onUploaded = (event: Event) => {
@@ -196,7 +247,18 @@ export default function Corridor({
       </div>
 
       <AnimatePresence>
-        {open && <Lightbox f={open} onClose={() => setOpen(null)} />}
+        {open && (
+          <Lightbox
+            f={open}
+            onClose={() => {
+              setError(null);
+              setOpen(null);
+            }}
+            onDelete={open.id ? () => void handleDeletePhoto(open) : undefined}
+            isDeleting={Boolean(open.id && deletingId === open.id)}
+            error={error}
+          />
+        )}
       </AnimatePresence>
     </section>
   );
@@ -290,7 +352,19 @@ function Frame({
   );
 }
 
-function Lightbox({ f, onClose }: { f: FrameData; onClose: () => void }) {
+function Lightbox({
+  f,
+  onClose,
+  onDelete,
+  isDeleting,
+  error,
+}: {
+  f: FrameData;
+  onClose: () => void;
+  onDelete?: () => void;
+  isDeleting: boolean;
+  error: string | null;
+}) {
   return (
     <motion.div
       className="fixed inset-0 z-[60] grid place-items-center bg-ink/80 p-4 backdrop-blur-md sm:p-6"
@@ -320,14 +394,37 @@ function Lightbox({ f, onClose }: { f: FrameData; onClose: () => void }) {
           className="absolute inset-0 size-full rounded-2xl object-cover object-top"
         />
         <span className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-4 top-4 z-10 grid size-8 place-items-center rounded-full bg-black/30 text-white hover:bg-black/50"
-        >
-          <X size={14} />
-        </button>
+        <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={isDeleting}
+              aria-label={`Delete ${f.title} from website and database`}
+              title="Requires the admin password; deletes this picture from the site and database."
+              className="grid size-8 place-items-center rounded-full bg-black/45 text-white/80 hover:bg-red-500/70 hover:text-white disabled:cursor-wait disabled:opacity-50"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-8 place-items-center rounded-full bg-black/30 text-white hover:bg-black/50"
+          >
+            <X size={14} />
+          </button>
+        </div>
         <div className="relative z-10">
+          {error && (
+            <p
+              role="alert"
+              className="mb-3 rounded-lg border border-red-400/25 bg-black/75 px-3 py-2 text-xs text-red-200 backdrop-blur"
+            >
+              {error}
+            </p>
+          )}
           <p className="text-xs text-gold">{f.date}</p>
           <h2 className="font-display text-2xl text-white sm:text-3xl">
             {f.title}

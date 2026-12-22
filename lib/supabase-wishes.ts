@@ -60,7 +60,7 @@ function normalizeBaseUrl(raw: string | undefined): string | null {
   }
 }
 
-function buildAuthHeaders(apiKey: string): Record<string, string> {
+export function buildAuthHeaders(apiKey: string): Record<string, string> {
   // Modern Supabase keys (`sb_publishable_...` / `sb_secret_...`) are opaque
   // and must only be sent in `apikey`, not `Authorization: Bearer`.
   if (apiKey.startsWith("sb_")) {
@@ -110,13 +110,13 @@ export function isValidUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-function isSafeStoragePath(storagePath: string): boolean {
+export function isSafeStoragePath(storagePath: string): boolean {
   if (!storagePath.trim()) return false;
   if (storagePath.startsWith("/") || storagePath.includes("\\")) return false;
   return !storagePath.split("/").some((segment) => !segment || segment === "." || segment === "..");
 }
 
-function encodeStoragePath(storagePath: string): string {
+export function encodeStoragePath(storagePath: string): string {
   return storagePath
     .split("/")
     .map((segment) => encodeURIComponent(segment))
@@ -277,7 +277,8 @@ export async function deleteSupabaseVideoWish(
     return {
       ok: false,
       status: 503,
-      error: "Supabase admin deletion is not configured on the server (missing SUPABASE_SERVICE_ROLE_KEY).",
+      error:
+        "Supabase deletion is not configured on the server. Add SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY) to your server environment.",
     };
   }
 

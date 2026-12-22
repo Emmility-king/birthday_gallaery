@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import {
   motion,
   useReducedMotion,
@@ -24,8 +25,42 @@ export default function Timeline({
   initialFrames?: FrameData[];
 }) {
   const [frames, setFrames] = useState<FrameData[]>(initialFrames);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const timeline = useRef<HTMLOListElement>(null);
   const reduce = useReducedMotion();
+
+  const handleDelete = async (frame: FrameData) => {
+    if (!frame.id) return;
+    if (!window.confirm(`Permanently remove "${frame.title}" from the website and database?`)) {
+      return;
+    }
+    const password = window.prompt("Enter the admin password to delete this picture.");
+    if (password === null) return;
+
+    setError(null);
+    setDeletingId(frame.id);
+    try {
+      const response = await fetch("/api/photos", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: frame.id, password }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        warning?: string;
+      } | null;
+      if (!response.ok) {
+        throw new Error(data?.error ?? `Could not delete this picture (HTTP ${response.status}).`);
+      }
+      setFrames((current) => current.filter((item) => item.id !== frame.id));
+      if (data?.warning) setError(data.warning);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not delete this picture.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   useEffect(() => {
     const onUploaded = (event: Event) => {
@@ -71,6 +106,14 @@ export default function Timeline({
             <span className="size-1.5 rounded-full bg-gold shadow-[0_0_10px_rgba(245,184,61,.9)]" />
             {frames.length} MOMENTS · SCROLL TO EXPLORE
           </div>
+          {error && (
+            <p
+              role="alert"
+              className="mx-auto mt-4 max-w-xl rounded-lg border border-red-400/25 bg-ink/80 px-4 py-2 text-xs text-red-200"
+            >
+              {error}
+            </p>
+          )}
         </header>
 
         <ol
@@ -92,6 +135,8 @@ export default function Timeline({
               key={frame.id ?? `${frame.title}-${index}`}
               frame={frame}
               index={index}
+              isDeleting={Boolean(frame.id && deletingId === frame.id)}
+              onDelete={frame.id ? () => void handleDelete(frame) : undefined}
             />
           ))}
         </ol>
@@ -104,7 +149,17 @@ export default function Timeline({
   );
 }
 
-function TimelineEntry({ frame, index }: { frame: FrameData; index: number }) {
+function TimelineEntry({
+  frame,
+  index,
+  isDeleting,
+  onDelete,
+}: {
+  frame: FrameData;
+  index: number;
+  isDeleting: boolean;
+  onDelete?: () => void;
+}) {
   const item = useRef<HTMLLIElement>(null);
   const reduce = useReducedMotion();
   const leftSide = index % 2 === 0;
@@ -160,6 +215,18 @@ function TimelineEntry({ frame, index }: { frame: FrameData; index: number }) {
           <span className="absolute left-5 top-5 rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[9px] tracking-[0.2em] text-white/80 backdrop-blur">
             MOMENT {String(index + 1).padStart(2, "0")}
           </span>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={isDeleting}
+              aria-label={`Delete ${frame.title} from website and database`}
+              title="Requires the admin password; deletes this picture from the site and database."
+              className="absolute right-4 top-4 grid size-8 place-items-center rounded-full border border-white/20 bg-black/45 text-white/75 backdrop-blur hover:bg-red-500/70 hover:text-white disabled:cursor-wait disabled:opacity-50"
+            >
+              <Trash2 size={13} />
+            </button>
+          )}
         </div>
         <div className="relative -mt-8 p-5 pt-0 sm:p-7 sm:pt-0">
           <p className="text-[9px] tracking-[0.3em] text-gold">{frame.date}</p>
