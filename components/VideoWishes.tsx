@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { motion, MotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { Trash2, Upload } from "lucide-react";
 import Particles from "./Particles";
-import UploadWishDialog, { type SupabaseUploadConfig } from "./UploadWishDialog";
+import UploadWishDialog, {
+  VIDEO_WISH_UPLOADED_EVENT,
+  type SupabaseUploadConfig,
+} from "./UploadWishDialog";
 import { GAP } from "@/lib/frames";
 import type { PublicVideo } from "@/lib/supabase-wishes";
 
@@ -342,6 +345,17 @@ export default function VideoWishes({
       return next;
     });
   };
+
+  useEffect(() => {
+    const onUploaded = (event: Event) => {
+      const detail = (event as CustomEvent<PublicVideo>).detail;
+      if (detail?.id && detail?.url) {
+        handleUploaded(detail);
+      }
+    };
+    window.addEventListener(VIDEO_WISH_UPLOADED_EVENT, onUploaded);
+    return () => window.removeEventListener(VIDEO_WISH_UPLOADED_EVENT, onUploaded);
+  }, []);
 
   const jump = (index: number) => {
     const element = section.current;

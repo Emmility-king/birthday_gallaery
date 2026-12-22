@@ -3,6 +3,7 @@ import { Bodoni_Moda, Poppins } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import SmoothScroll from "@/components/SmoothScroll";
 import SpotifyPlayer from "@/components/SpotifyPlayer";
+import { getSupabaseReadConfig } from "@/lib/supabase-wishes";
 import "./globals.css";
 
 const bodoni = Bodoni_Moda({ subsets: ["latin"], variable: "--font-bodoni" });
@@ -22,11 +23,20 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const readConfig = getSupabaseReadConfig();
+  const uploadConfig = readConfig
+    ? {
+        url: readConfig.url,
+        publishableKey: readConfig.anonKey,
+        bucket: readConfig.defaultBucket,
+      }
+    : null;
+
   return (
     <html lang="en" className={`${bodoni.variable} ${poppins.variable}`}>
       <body>
         <SmoothScroll>
-          <Navbar />
+          <Navbar uploadConfig={uploadConfig} />
           {children}
         </SmoothScroll>
         <SpotifyPlayer />

@@ -10,6 +10,8 @@ export type SupabaseUploadConfig = {
   bucket: string;
 };
 
+export const VIDEO_WISH_UPLOADED_EVENT = "lumiere:video-wish-uploaded";
+
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MiB bucket limit
 
 const EXTENSION_MIME_MAP: Record<string, string> = {
