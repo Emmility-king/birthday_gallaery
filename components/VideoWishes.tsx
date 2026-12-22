@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, MotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { Trash2 } from "lucide-react";
+import { Trash2, Upload } from "lucide-react";
 import Particles from "./Particles";
+import UploadWishDialog, { type SupabaseUploadConfig } from "./UploadWishDialog";
 import { GAP } from "@/lib/frames";
+import type { PublicVideo } from "@/lib/supabase-wishes";
+
+export type { PublicVideo };
 
 type StoredWish = {
   id: string;
@@ -20,17 +24,9 @@ type VideoWish = Omit<StoredWish, "blob"> & {
   mimeType?: string;
   downloadName?: string;
   subtitle?: string;
-  source: "public" | "browser";
-};
-
-export type PublicVideo = {
-  id: string;
-  name: string;
-  createdAt: number;
-  size: number;
-  url: string;
-  mimeType: string;
-  downloadName?: string;
+  message?: string;
+  sortOrder?: number;
+  source: "public" | "supabase" | "browser";
 };
 
 const DATABASE_NAME = "lumiere-birthday-wishes";
@@ -39,12 +35,35 @@ const REMOVED_WISH_NAME = "20251218 1343-28.3045667.mp4";
 let database: Promise<IDBDatabase> | undefined;
 
 function toPublicWish(video: PublicVideo): VideoWish {
+  const source = video.source ?? "public";
   return {
-    ...video,
-    poster: "",
-    subtitle: "From the wishes folder",
-    source: "public",
+    id: video.id,
+    name: video.name,
+    createdAt: video.createdAt,
+    url: video.url,
+    size: video.size,
+    mimeType: video.mimeType,
+    downloadName: video.downloadName,
+    poster: video.posterUrl ?? "",
+    subtitle: video.senderName
+      ? `From ${video.senderName}`
+      : source === "supabase"
+        ? "Video wish"
+        : "From the wishes folder",
+    message: video.message,
+    sortOrder: video.sortOrder,
+    source,
   };
+}
+
+function compareWishes(a: VideoWish, b: VideoWish) {
+  if (a.sortOrder !== undefined || b.sortOrder !== undefined) {
+    const orderDiff =
+      (a.sortOrder ?? Number.MAX_SAFE_INTEGER) -
+      (b.sortOrder ?? Number.MAX_SAFE_INTEGER);
+    if (orderDiff !== 0) return orderDiff;
+  }
+  return a.createdAt - b.createdAt;
 }
 
 function openDatabase() {
@@ -146,14 +165,23 @@ function createVideoPoster(url: string): Promise<string> {
   });
 }
 
-export default function VideoWishes({ publicVideos }: { publicVideos: PublicVideo[] }) {
+export default function VideoWishes({
+  publicVideos,
+  initialError = null,
+  uploadConfig = null,
+}: {
+  publicVideos: PublicVideo[];
+  initialError?: string | null;
+  uploadConfig?: SupabaseUploadConfig | null;
+}) {
   const section = useRef<HTMLElement>(null);
   const [wishes, setWishes] = useState<VideoWish[]>(() =>
-    publicVideos.map(toPublicWish).sort((a, b) => a.createdAt - b.createdAt),
+    publicVideos.map(toPublicWish).sort(compareWishes),
   );
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [deletingWishId, setDeletingWishId] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [mobile, setMobile] = useState(false);
   const urls = useRef(new Set<string>());
@@ -220,9 +248,7 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
             source: "browser" as const,
           }));
         setWishes(
-          [...publicVideos.map(toPublicWish), ...loaded].sort(
-            (a, b) => a.createdAt - b.createdAt,
-          ),
+          [...publicVideos.map(toPublicWish), ...loaded].sort(compareWishes),
         );
         loaded.forEach((wish) => {
           void createVideoPoster(wish.url).then((poster) => {
@@ -249,8 +275,9 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
   }, []);
 
   const handleDelete = async (wish: VideoWish) => {
+    const isRemote = wish.source === "public" || wish.source === "supabase";
     let password: string | null = null;
-    if (wish.source === "public") {
+    if (isRemote) {
       if (!window.confirm(`Permanently remove "${wish.name}" from the website for everyone?`)) {
         return;
       }
@@ -261,13 +288,21 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
     setError(null);
     setDeletingWishId(wish.id);
     try {
-      if (wish.source === "public") {
+      if (isRemote) {
+        const payload =
+          wish.source === "supabase"
+            ? { source: "supabase", id: wish.id, password }
+            : { fileName: wish.name, password };
         const response = await fetch("/api/wishes", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName: wish.name, password }),
+          body: JSON.stringify(payload),
         });
         if (!response.ok) throw new Error(await getDeleteError(response));
+        const body: unknown = await response.json().catch(() => null);
+        if (isRecord(body) && typeof body.warning === "string") {
+          setError(body.warning);
+        }
       } else {
         await deleteWish(wish.id);
         URL.revokeObjectURL(wish.url);
@@ -279,6 +314,33 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
     } finally {
       setDeletingWishId(null);
     }
+  };
+
+  const handleUploaded = (video: PublicVideo) => {
+    const newWish = toPublicWish(video);
+    setError(null);
+    setWishes((current) => {
+      const next = [...current.filter((item) => item.id !== newWish.id), newWish].sort(
+        compareWishes,
+      );
+      const insertedIndex = next.findIndex((item) => item.id === newWish.id);
+      if (insertedIndex >= 0) {
+        setActive(insertedIndex);
+        window.requestAnimationFrame(() => {
+          const element = section.current;
+          if (!element || next.length < 2) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+          const range = element.offsetHeight - window.innerHeight;
+          window.scrollTo({
+            top: element.offsetTop + (insertedIndex / (next.length - 1)) * range,
+            behavior: "smooth",
+          });
+        });
+      }
+      return next;
+    });
   };
 
   const jump = (index: number) => {
@@ -324,6 +386,15 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
                 ? "Gathering your wishes…"
                 : `${wishes.length} ${wishes.length === 1 ? "video" : "videos"} · Scroll or choose a number to browse · Original proportions preserved`}
             </p>
+            {uploadConfig && (
+              <button
+                type="button"
+                onClick={() => setUploadOpen(true)}
+                className="pointer-events-auto mt-4 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-xs font-medium text-ink shadow-[0_10px_30px_rgba(245,184,61,.28)] transition hover:bg-white"
+              >
+                <Upload size={14} /> Upload video wish
+              </button>
+            )}
             {error && (
               <p role="alert" className="mt-3 max-w-xl rounded-lg border border-red-400/20 bg-ink/80 px-3 py-2 text-xs text-red-200">
                 {error}
@@ -359,7 +430,16 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
           ) : !loading && (
             <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center">
               <p className="font-display text-2xl text-white">The first wish is waiting</p>
-              <p className="mt-2 text-sm text-white/50">There are no videos in the wishes folder yet.</p>
+              <p className="mt-2 text-sm text-white/50">There are no birthday video wishes yet.</p>
+              {uploadConfig && (
+                <button
+                  type="button"
+                  onClick={() => setUploadOpen(true)}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-xs font-medium text-ink transition hover:bg-white"
+                >
+                  <Upload size={14} /> Upload the first video wish
+                </button>
+              )}
             </div>
           )}
 
@@ -381,12 +461,31 @@ export default function VideoWishes({ publicVideos }: { publicVideos: PublicVide
                     {String(index + 1).padStart(2, "0")}
                   </button>
                 ))}
+                {uploadConfig && (
+                  <button
+                    type="button"
+                    onClick={() => setUploadOpen(true)}
+                    aria-label="Upload a new video wish"
+                    className="ml-1 inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-gold/90 px-2.5 text-[9px] font-medium tracking-wider text-ink transition hover:bg-white"
+                  >
+                    <Upload size={11} /> UPLOAD
+                  </button>
+                )}
               </div>
               <p className="text-[8px] tracking-[0.2em] text-white/50">SCROLL DOWN TO GLIDE THROUGH WISHES</p>
             </div>
           )}
         </div>
       </section>
+
+      {uploadConfig && (
+        <UploadWishDialog
+          open={uploadOpen}
+          config={uploadConfig}
+          onClose={() => setUploadOpen(false)}
+          onUploaded={handleUploaded}
+        />
+      )}
     </main>
   );
 }
@@ -475,13 +574,18 @@ function WishFrame({
             {wish.subtitle ?? new Date(wish.createdAt).toLocaleDateString()}
             {wish.size ? ` · ${formatSize(wish.size)}` : ""}
           </p>
+          {wish.message && (
+            <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-white/80">
+              {wish.message}
+            </p>
+          )}
         </div>
         <button
           type="button"
           onClick={onDelete}
           disabled={isDeleting}
-          aria-label={`Delete ${wish.name}${wish.source === "public" ? " from website" : ""}`}
-          title={wish.source === "public" ? "Requires the admin password; removes this video for everyone." : "Delete this saved video."}
+          aria-label={`Delete ${wish.name}${wish.source === "browser" ? "" : " from website"}`}
+          title={wish.source === "browser" ? "Delete this saved video." : "Requires the admin password; removes this video for everyone."}
           className="grid size-8 shrink-0 place-items-center rounded-full border border-white/15 bg-black/45 text-white/70 hover:bg-red-400/30 hover:text-white disabled:cursor-wait disabled:opacity-50"
         >
           <Trash2 size={14} />
@@ -505,7 +609,11 @@ function WishFrame({
             onError={() => setPlaybackError(true)}
             className="size-full object-contain"
           >
-            <source src={wish.url} type={wish.mimeType} />
+            <source
+              src={wish.url}
+              type={wish.mimeType}
+              onError={() => setPlaybackError(true)}
+            />
             Your browser does not support video playback.
           </video>
           {playbackError && (

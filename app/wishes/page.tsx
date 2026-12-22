@@ -1,6 +1,11 @@
 import { readdir, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
-import VideoWishes, { type PublicVideo } from "@/components/VideoWishes";
+import VideoWishes from "@/components/VideoWishes";
+import {
+  fetchSupabaseVideoWishes,
+  getSupabaseReadConfig,
+  type PublicVideo,
+} from "@/lib/supabase-wishes";
 
 const videoTypes: Record<string, string> = {
   ".3gp": "video/3gpp",
@@ -21,6 +26,26 @@ const browserCompatibleVideos: Record<string, string> = {
 };
 
 export default async function VideoWishesPage() {
+  const supabaseResult = await fetchSupabaseVideoWishes();
+  if (supabaseResult.configured) {
+    const readConfig = getSupabaseReadConfig();
+    return (
+      <VideoWishes
+        publicVideos={supabaseResult.videos}
+        initialError={supabaseResult.error ?? null}
+        uploadConfig={
+          readConfig
+            ? {
+                url: readConfig.url,
+                publishableKey: readConfig.anonKey,
+                bucket: readConfig.defaultBucket,
+              }
+            : null
+        }
+      />
+    );
+  }
+
   const wishesDirectory = join(process.cwd(), "public", "wishes");
   const entries = await readdir(wishesDirectory, { withFileTypes: true });
   const videoEntries = entries
@@ -46,6 +71,7 @@ export default async function VideoWishesPage() {
           ? "video/mp4"
           : videoTypes[extname(entry.name).toLowerCase()],
         downloadName: browserCompatibleUrl ? "IMG_7769.mp4" : entry.name,
+        source: "public",
       };
     }),
   );
