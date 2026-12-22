@@ -72,16 +72,24 @@ function buildAuthHeaders(apiKey: string): Record<string, string> {
   };
 }
 
-export function getSupabaseReadConfig(): SupabaseReadConfig | null {
-  const url = normalizeBaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+const DEFAULT_SUPABASE_URL = "https://omnmpbepxvifpwgryina.supabase.co";
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_mhaxXgpG6F91wSz8AEOYhg_UMpqbaw6";
+const DEFAULT_VIDEO_BUCKET = "video-wishes";
+
+export function getSupabaseReadConfig(): SupabaseReadConfig {
+  const url =
+    normalizeBaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL) ??
+    DEFAULT_SUPABASE_URL;
   const anonKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) return null;
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    DEFAULT_SUPABASE_PUBLISHABLE_KEY;
   return {
     url,
     anonKey,
-    defaultBucket: process.env.SUPABASE_VIDEO_BUCKET?.trim() || "video-wishes",
+    defaultBucket:
+      process.env.SUPABASE_VIDEO_BUCKET?.trim() || DEFAULT_VIDEO_BUCKET,
   };
 }
 
