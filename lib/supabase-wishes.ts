@@ -61,10 +61,11 @@ function normalizeBaseUrl(raw: string | undefined): string | null {
 }
 
 export function buildAuthHeaders(apiKey: string): Record<string, string> {
-  // Modern Supabase keys (`sb_publishable_...` / `sb_secret_...`) are opaque
-  // and must only be sent in `apikey`, not `Authorization: Bearer`.
   if (apiKey.startsWith("sb_")) {
-    return { apikey: apiKey };
+    return {
+      apikey: apiKey,
+      Authorization: `Bearer ${apiKey}`,
+    };
   }
   return {
     apikey: apiKey,
@@ -300,10 +301,11 @@ export async function deleteSupabaseVideoWish(
   });
 
   if (!response.ok) {
+    const details = await response.text();
     return {
       ok: false,
       status: 502,
-      error: `Supabase could not delete this video wish (HTTP ${response.status}).`,
+      error: `Supabase could not delete this video wish (HTTP ${response.status})${details ? `: ${details}` : "."}`,
     };
   }
 

@@ -67,7 +67,10 @@ function encodeStoragePath(storagePath: string): string {
 
 function buildHeaders(apiKey: string): Record<string, string> {
   if (apiKey.startsWith("sb_")) {
-    return { apikey: apiKey };
+    return {
+      apikey: apiKey,
+      Authorization: `Bearer ${apiKey}`,
+    };
   }
   return {
     apikey: apiKey,
