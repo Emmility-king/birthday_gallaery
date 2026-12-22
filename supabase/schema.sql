@@ -140,15 +140,22 @@ create trigger video_wishes_set_updated_at
 -- 4. Row Level Security (RLS)
 alter table public.video_wishes enable row level security;
 
--- Lock down UPDATE/DELETE; edits and deletions go through the Supabase
--- Dashboard or server-side API routes using SUPABASE_SECRET_KEY / service_role.
-revoke update, delete on table public.video_wishes from anon, authenticated;
-grant select, insert on table public.video_wishes to anon, authenticated;
+-- Guests can remove published wishes from the gallery UI. This is public
+-- deletion: anyone with the site can delete a published wish.
+revoke update on table public.video_wishes from anon, authenticated;
+grant select, insert, delete on table public.video_wishes to anon, authenticated;
 
 drop policy if exists "Public can view published video wishes" on public.video_wishes;
 create policy "Public can view published video wishes"
   on public.video_wishes
   for select
+  to anon, authenticated
+  using (is_published = true);
+
+drop policy if exists "Public can delete published video wishes" on public.video_wishes;
+create policy "Public can delete published video wishes"
+  on public.video_wishes
+  for delete
   to anon, authenticated
   using (is_published = true);
 
@@ -203,14 +210,24 @@ set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
--- Allow guests to upload new files only inside `wishes/` (no overwrite,
--- update, delete, or bucket listing).
+-- Allow guests to upload and delete files only inside `wishes/` (no overwrite,
+-- update, or bucket listing).
 drop policy if exists "Public can upload video wish files" on storage.objects;
 create policy "Public can upload video wish files"
   on storage.objects
   for insert
   to anon, authenticated
   with check (
+    bucket_id = 'video-wishes'
+    and (storage.foldername(name))[1] = 'wishes'
+  );
+
+drop policy if exists "Public can delete video wish files" on storage.objects;
+create policy "Public can delete video wish files"
+  on storage.objects
+  for delete
+  to anon, authenticated
+  using (
     bucket_id = 'video-wishes'
     and (storage.foldername(name))[1] = 'wishes'
   );

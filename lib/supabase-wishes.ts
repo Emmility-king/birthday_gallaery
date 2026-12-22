@@ -272,13 +272,12 @@ export async function deleteSupabaseVideoWish(
   | { ok: true; title: string; storageWarning?: string }
   | { ok: false; status: number; error: string }
 > {
-  const config = getSupabaseAdminConfig();
+  const config = getSupabaseReadConfig();
   if (!config) {
     return {
       ok: false,
       status: 503,
-      error:
-        "Supabase deletion is not configured on the server. Add SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY) to your server environment.",
+      error: "Supabase is not configured on the server.",
     };
   }
 
@@ -293,7 +292,7 @@ export async function deleteSupabaseVideoWish(
   const response = await fetch(endpoint, {
     method: "DELETE",
     headers: {
-      ...buildAuthHeaders(config.serviceRoleKey),
+      ...buildAuthHeaders(config.anonKey),
       Accept: "application/json",
       Prefer: "return=representation",
     },
@@ -327,12 +326,12 @@ export async function deleteSupabaseVideoWish(
   const bucket = deleted.storage_bucket?.trim() || config.defaultBucket;
   const failedObjects: string[] = [];
 
-  if (!(await deleteStorageObject(config, bucket, deleted.storage_path))) {
+  if (!(await deleteStorageObject({ ...config, serviceRoleKey: config.anonKey }, bucket, deleted.storage_path))) {
     failedObjects.push(deleted.storage_path);
   }
   if (
     deleted.poster_path &&
-    !(await deleteStorageObject(config, bucket, deleted.poster_path))
+    !(await deleteStorageObject({ ...config, serviceRoleKey: config.anonKey }, bucket, deleted.poster_path))
   ) {
     failedObjects.push(deleted.poster_path);
   }
