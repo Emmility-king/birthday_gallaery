@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   motion,
   useReducedMotion,
@@ -8,11 +8,40 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { frames, type FrameData } from "@/lib/frames";
+import {
+  buildFrameFromPhoto,
+  frames as fallbackFrames,
+  type FrameData,
+} from "@/lib/frames";
+import {
+  CELEBRANT_PHOTOS_UPLOADED_EVENT,
+  type UploadedCelebrantPhoto,
+} from "./UploadPhotoDialog";
 
-export default function Timeline() {
+export default function Timeline({
+  initialFrames = fallbackFrames,
+}: {
+  initialFrames?: FrameData[];
+}) {
+  const [frames, setFrames] = useState<FrameData[]>(initialFrames);
   const timeline = useRef<HTMLOListElement>(null);
   const reduce = useReducedMotion();
+
+  useEffect(() => {
+    const onUploaded = (event: Event) => {
+      const added = (event as CustomEvent<UploadedCelebrantPhoto[]>).detail;
+      if (!Array.isArray(added) || added.length === 0) return;
+      setFrames((current) => {
+        const existingIds = new Set(current.map((f) => f.id).filter(Boolean));
+        const newFrames = added
+          .filter((item) => !existingIds.has(item.id))
+          .map((item, idx) => buildFrameFromPhoto(item, idx));
+        return [...newFrames, ...current];
+      });
+    };
+    window.addEventListener(CELEBRANT_PHOTOS_UPLOADED_EVENT, onUploaded);
+    return () => window.removeEventListener(CELEBRANT_PHOTOS_UPLOADED_EVENT, onUploaded);
+  }, []);
   const { scrollYProgress } = useScroll({
     target: timeline,
     offset: ["start 70%", "end 70%"],
@@ -59,7 +88,11 @@ export default function Timeline() {
             />
           </div>
           {frames.map((frame, index) => (
-            <TimelineEntry key={frame.title} frame={frame} index={index} />
+            <TimelineEntry
+              key={frame.id ?? `${frame.title}-${index}`}
+              frame={frame}
+              index={index}
+            />
           ))}
         </ol>
 

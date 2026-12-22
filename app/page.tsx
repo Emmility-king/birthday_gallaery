@@ -1,9 +1,11 @@
 import Corridor from "@/components/Corridor";
+import { fetchCelebrantPhotos } from "@/lib/supabase-content";
 
-export default function Page() {
+export default async function Page() {
+  const { frames } = await fetchCelebrantPhotos();
   return (
     <main>
-      <Corridor />
+      <Corridor initialFrames={frames} />
     </main>
   );
 }

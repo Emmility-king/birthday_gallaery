@@ -1,4 +1,5 @@
 export type FrameData = {
+  id?: string;
   title: string; date: string; note: string;
   w: number; h: number; x: number; y: number; from: string; to: string; picture: string;
 };
@@ -103,10 +104,39 @@ const colors = [
   { from: "#34302d", to: "#201b18" },
 ];
 
-export const frames: FrameData[] = contents.map(({ portrait, ...content }, index) => ({
-  ...content,
-  w: portrait ? 260 : 340,
-  h: portrait ? 340 : 255,
-  ...positions[index % positions.length],
-  ...colors[index % colors.length],
-}));
+export function buildFrameFromPhoto(
+  input: {
+    id?: string;
+    title: string;
+    category: string;
+    note: string;
+    picture: string;
+    isPortrait: boolean;
+  },
+  index: number,
+): FrameData {
+  return {
+    id: input.id,
+    title: input.title,
+    date: input.category,
+    note: input.note,
+    picture: input.picture,
+    w: input.isPortrait ? 260 : 340,
+    h: input.isPortrait ? 340 : 255,
+    ...positions[index % positions.length],
+    ...colors[index % colors.length],
+  };
+}
+
+export const frames: FrameData[] = contents.map(({ portrait, ...content }, index) =>
+  buildFrameFromPhoto(
+    {
+      title: content.title,
+      category: content.date,
+      note: content.note,
+      picture: content.picture,
+      isPortrait: portrait,
+    },
+    index,
+  ),
+);

@@ -12,16 +12,60 @@ import {
 } from "motion/react";
 import { X } from "lucide-react";
 import Particles from "./Particles";
-import { frames, GAP, FrameData } from "@/lib/frames";
+import {
+  buildFrameFromPhoto,
+  frames as fallbackFrames,
+  GAP,
+  type FrameData,
+} from "@/lib/frames";
+import {
+  CELEBRANT_PHOTOS_UPLOADED_EVENT,
+  type UploadedCelebrantPhoto,
+} from "./UploadPhotoDialog";
 
-const N = frames.length;
-
-export default function Corridor() {
+export default function Corridor({
+  initialFrames = fallbackFrames,
+}: {
+  initialFrames?: FrameData[];
+}) {
   const section = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const [frames, setFrames] = useState<FrameData[]>(initialFrames);
   const [mobile, setMobile] = useState(false);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<FrameData | null>(null);
+  const N = Math.max(frames.length, 1);
+
+  useEffect(() => {
+    const onUploaded = (event: Event) => {
+      const added = (event as CustomEvent<UploadedCelebrantPhoto[]>).detail;
+      if (!Array.isArray(added) || added.length === 0) return;
+      setFrames((current) => {
+        const existingIds = new Set(current.map((f) => f.id).filter(Boolean));
+        const newFrames = added
+          .filter((item) => !existingIds.has(item.id))
+          .map((item, idx) => buildFrameFromPhoto(item, idx));
+        const merged = [...newFrames, ...current].map((f, idx) =>
+          buildFrameFromPhoto(
+            {
+              id: f.id,
+              title: f.title,
+              category: f.date,
+              note: f.note,
+              picture: f.picture,
+              isPortrait: f.h > f.w,
+            },
+            idx,
+          ),
+        );
+        return merged;
+      });
+      setActive(0);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    window.addEventListener(CELEBRANT_PHOTOS_UPLOADED_EVENT, onUploaded);
+    return () => window.removeEventListener(CELEBRANT_PHOTOS_UPLOADED_EVENT, onUploaded);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 1023px)");
@@ -111,8 +155,9 @@ export default function Corridor() {
           >
             {frames.map((f, i) => (
               <Frame
-                key={f.title}
+                key={f.id ?? `${f.title}-${i}`}
                 i={i}
+                total={N}
                 f={f}
                 p={p}
                 mobile={mobile}
@@ -159,19 +204,21 @@ export default function Corridor() {
 
 function Frame({
   i,
+  total,
   f,
   p,
   mobile,
   onOpen,
 }: {
   i: number;
+  total: number;
   f: FrameData;
   p: MotionValue<number>;
   mobile: boolean;
   onOpen: () => void;
 }) {
   // Camera flies forward; z is this frame's distance from the camera
-  const z = useTransform(p, (v) => -i * GAP + v * (N - 1) * GAP);
+  const z = useTransform(p, (v) => -i * GAP + v * Math.max(total - 1, 0) * GAP);
   const opacity = useTransform(
     z,
     [-GAP * 3.2, -GAP * 1.8, 150, 480],
