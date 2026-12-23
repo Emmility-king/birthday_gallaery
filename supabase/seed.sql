@@ -105,5 +105,29 @@ values
     true,
     7,
     '2026-12-20T19:38:50Z'
+  ),
+  (
+    'Pastor Augustine',
+    'Pastor Augustine',
+    'video-wishes',
+    'wishes/Pastor Augustine.mp4',
+    'video/mp4',
+    18858702,
+    'Pastor Augustine.mp4',
+    true,
+    8,
+    '2026-12-23T10:00:00Z'
+  ),
+  (
+    'Mrs Iraotor',
+    'Mrs Iraotor',
+    'video-wishes',
+    'wishes/Mrs iraotor.mp4',
+    'video/mp4',
+    18349919,
+    'Mrs iraotor.mp4',
+    true,
+    9,
+    '2026-12-23T10:00:00Z'
   )
 on conflict (storage_path) do nothing;

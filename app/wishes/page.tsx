@@ -25,27 +25,7 @@ const browserCompatibleVideos: Record<string, string> = {
   "IMG_7769.MOV": "/wishes/browser/IMG_7769.mp4",
 };
 
-export default async function VideoWishesPage() {
-  const supabaseResult = await fetchSupabaseVideoWishes();
-  if (supabaseResult.configured) {
-    const readConfig = getSupabaseReadConfig();
-    return (
-      <VideoWishes
-        publicVideos={supabaseResult.videos}
-        initialError={supabaseResult.error ?? null}
-        uploadConfig={
-          readConfig
-            ? {
-                url: readConfig.url,
-                publishableKey: readConfig.anonKey,
-                bucket: readConfig.defaultBucket,
-              }
-            : null
-        }
-      />
-    );
-  }
-
+async function getPublicVideoWishes(): Promise<PublicVideo[]> {
   const wishesDirectory = join(process.cwd(), "public", "wishes");
   const entries = await readdir(wishesDirectory, { withFileTypes: true });
   const videoEntries = entries
@@ -76,5 +56,56 @@ export default async function VideoWishesPage() {
     }),
   );
 
-  return <VideoWishes publicVideos={publicVideos} />;
+  return publicVideos;
+}
+
+function getWishKey(video: PublicVideo): string {
+  const name =
+    video.downloadName ??
+    video.name ??
+    "";
+  return name
+    .toLowerCase()
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export default async function VideoWishesPage() {
+  const [supabaseResult, publicVideos] = await Promise.all([
+    fetchSupabaseVideoWishes(),
+    getPublicVideoWishes(),
+  ]);
+
+  const supabaseKeys = new Set(
+    supabaseResult.configured
+      ? supabaseResult.videos.map(getWishKey)
+      : [],
+  );
+  const unlistedPublicVideos = publicVideos.filter(
+    (video) => !supabaseKeys.has(getWishKey(video)),
+  );
+  const combinedVideos = supabaseResult.configured
+    ? [...supabaseResult.videos, ...unlistedPublicVideos]
+    : publicVideos;
+
+  const readConfig = getSupabaseReadConfig();
+  return (
+    <VideoWishes
+      publicVideos={combinedVideos}
+      initialError={
+        supabaseResult.configured ? supabaseResult.error ?? null : null
+      }
+      uploadConfig={
+        readConfig
+          ? {
+              url: readConfig.url,
+              publishableKey: readConfig.anonKey,
+              bucket: readConfig.defaultBucket,
+            }
+          : null
+      }
+    />
+  );
 }

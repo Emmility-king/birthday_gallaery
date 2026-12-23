@@ -39,17 +39,28 @@ let database: Promise<IDBDatabase> | undefined;
 
 function toPublicWish(video: PublicVideo): VideoWish {
   const source = video.source ?? "public";
+  const publicSenderNames: Record<string, string> = {
+    "Pastor Augustine": "Pastor Augustine",
+    "Mrs iraotor": "Mrs Iraotor",
+  };
+  const baseName = video.name.replace(/\.[^.]+$/, "");
+  const displayName = baseName in publicSenderNames
+    ? publicSenderNames[baseName]
+    : video.name;
+  const senderName =
+    video.senderName ??
+    (source === "public" ? publicSenderNames[baseName] : undefined);
   return {
     id: video.id,
-    name: video.name,
+    name: source === "public" ? displayName : video.name,
     createdAt: video.createdAt,
     url: video.url,
     size: video.size,
     mimeType: video.mimeType,
     downloadName: video.downloadName,
     poster: video.posterUrl ?? "",
-    subtitle: video.senderName
-      ? `From ${video.senderName}`
+    subtitle: senderName
+      ? `From ${senderName}`
       : source === "supabase"
         ? "Video wish"
         : "From the wishes folder",
